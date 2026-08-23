@@ -2,4 +2,14 @@
 
 A GUI Configuration Tweak for Limine Bootloader
 
-(documentation is still undergoing as the progress comes by. CONTRIBUTIONS and AGENTS will be added soon)
+## Table of Contents
+- [Contribution](#contribution)
+- [License](#license)
+
+## Contribution
+
+The documentation for contribution is link [here](./CONTRIBUTING.md)
+
+## License
+
+[MIT License](./LICENSE)

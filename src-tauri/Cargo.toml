@@ -1,9 +1,12 @@
 [package]
 name = "limine-tweak-gui"
 version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "A GUI Configuration Tweak for Limine Bootloader"
+authors = ["PheeLeep"]
 edition = "2021"
+# Matches the MIT LICENSE file at the repo root. Without this, license audit
+# tooling reports this crate itself as unlicensed.
+license = "MIT"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 

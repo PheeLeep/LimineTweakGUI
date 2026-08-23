@@ -1,0 +1,58 @@
+# Cargo has no equivalent to the `ignore-scripts` flag in ../.npmrc. Build
+# scripts (build.rs) and proc macros are part of compilation, not an optional
+# step, so they cannot be skipped without breaking the build. This file is the
+# closest practical guard: it blocks known-vulnerable crates, non-permissive
+# licenses, and dependencies pulled from sources we do not trust.
+#
+# Run `cargo deny check` from this directory before every dependency bump.
+#
+# DO NOT REMOVE THIS!
+
+[graph]
+all-features = false
+
+[advisories]
+version = 2
+# Security vulnerabilities always fail the check, including transitive ones.
+# Unmaintained notices only fail for crates we depend on directly. Tauri pulls
+# in unmaintained GTK3 bindings and unic-* crates that we cannot drop or
+# upgrade, so failing on those would leave this check permanently red and
+# train people to ignore it.
+unmaintained = "workspace"
+# Add an ID here only with a comment justifying why it does not affect us.
+ignore = []
+
+[licenses]
+version = 2
+# Permissive licenses only. This project is MIT and Limine is BSD-2-Clause, so
+# anything copyleft is rejected by being absent from this list.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "Unicode-3.0",
+    # File-level copyleft, not viral like the GPL. Unmodified MPL crates can
+    # ship inside an MIT binary. Required by cssparser, cssparser-macros,
+    # selectors and option-ext, all pulled in transitively by Tauri.
+    # Only modifications to those crates' own files would need to stay MPL.
+    "MPL-2.0",
+]
+confidence-threshold = 0.8
+
+[bans]
+# Duplicate versions are a warning since transitive deps often force them.
+multiple-versions = "warn"
+# Wildcard versions defeat Cargo.lock pinning.
+wildcards = "deny"
+
+[sources]
+# Only crates.io. An unexpected registry or git dependency is a supply chain
+# red flag and fails the check.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
