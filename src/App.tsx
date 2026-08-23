@@ -1,50 +1,64 @@
 import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
-import "./App.css";
+import { AppNavbar } from "./components/AppNavbar";
+import { AppSidebar } from "./components/AppSidebar";
+import { AboutPage } from "./features/about/AboutPage";
+import { AppearancePage } from "./features/appearance/AppearancePage";
+import { EntriesPage } from "./features/entries/EntriesPage";
+import { EntryDetail } from "./features/entries/EntryDetail";
+import { GeneralPage } from "./features/general/GeneralPage";
+import { RawConfigPage } from "./features/rawconfig/RawConfigPage";
+import { WelcomeScreen } from "./features/welcome/WelcomeScreen";
+import { useContextMenuGuard } from "./lib/useContextMenuGuard";
+import { MotionProvider } from "./theme/MotionProvider";
+import { ThemeProvider } from "./theme/ThemeProvider";
+import type { View } from "./navigation";
 
 function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+  return (
+    <ThemeProvider>
+      <MotionProvider>
+        <AppShell />
+      </MotionProvider>
+    </ThemeProvider>
+  );
+}
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+/** Remounts the pane on navigation so its enter animation replays. */
+function paneKey(view: View): string {
+  return view.kind === "entry" ? `entry:${view.entryId}` : view.kind;
+}
+
+function AppShell() {
+  const [view, setView] = useState<View>({ kind: "welcome" });
+  const [sidebarHidden, setSidebarHidden] = useState(false);
+
+  useContextMenuGuard();
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <div className="app-shell">
+      <AppNavbar
+        sidebarHidden={sidebarHidden}
+        onToggleSidebar={() => setSidebarHidden((hidden) => !hidden)}
+      />
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
+      <div className="app-body">
+        <AppSidebar view={view} onNavigate={setView} hidden={sidebarHidden} />
+
+        <main className="app-main">
+          <div className="app-pane" key={paneKey(view)}>
+            {view.kind === "welcome" && <WelcomeScreen onNavigate={setView} />}
+            {view.kind === "entries" && <EntriesPage onNavigate={setView} />}
+            {view.kind === "entry" && (
+              <EntryDetail entryId={view.entryId} onNavigate={setView} />
+            )}
+            {view.kind === "general" && <GeneralPage />}
+            {view.kind === "appearance" && <AppearancePage />}
+            {view.kind === "raw" && <RawConfigPage />}
+            {view.kind === "about" && <AboutPage />}
+          </div>
+        </main>
       </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
-
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+    </div>
   );
 }
 
