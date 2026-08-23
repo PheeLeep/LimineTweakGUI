@@ -2,6 +2,12 @@
 
 Any contributions to this project are welcome. Please read the following rules of contribution and requirements before you proceed.
 
+## Contact
+
+Maintained by PheeLeep, reachable at <ggprogrammin@gmail.com>. Use the issue
+tracker for bugs and feature requests so the discussion stays with the code,
+and the address above for anything that does not belong in public.
+
 ## Repository
 
 As for the Repository, the `main` branch is considered for the official release
@@ -47,8 +53,8 @@ branch is closed, it is merged up into its release line, then into `main` and ta
     Fixed boot entry parsing on a missing timeout
 
     Date: August 23, 2026 @ 1:10PM (UTC+8)
-    Authored By: <contributor>
-    Assisted By: <model, if any was used>
+    Authored By: <contributor> <contributor@example.com>
+    Assisted By: <model, if any was used> <model@example.com>
     Co-authored-by: Name <email@example.com>
     ```
 
@@ -79,8 +85,8 @@ Any AI-assisted or AI-generated are allowed for contribution. The following rule
     Created Baseplate UI
 
     Date: August 23, 2026 @ 1:10PM (UTC+8)
-    Authored By: PheeLeep
-    Assisted By: Claude Opus 5
+    Authored By: PheeLeep <ggprogrammin@gmail.com>
+    Assisted By: Claude Opus 5 <noreply@anthropic.com>
     ```
 
 Any unreviewed and form of fully automated submissions are not allowed.
@@ -124,7 +130,9 @@ This project is written in Tauri + React Typescript
     ```
 - Comments must be less of a verbose but the important message of what's the purpose of the code block must be there.
 - Avoid any unnecessary characters, especially em-dashes.
-- Pascal Case for variable identifiers is necessary.
+- Pascal Case for type, interface and component identifiers. Variables and
+functions stay camel case, which is what TypeScript and React expect and what
+the rest of this codebase already uses.
 - Avoid code blocks that are too verbose for a simple function.
 - Do not add dependencies (npm package and cargo) that has license incompatible with this project or Limine.
 
@@ -136,5 +144,13 @@ For commit conventions, it is as simple as it gets:
 
 - The title must be as simple as what have you changed.
 - The body message should have the context on what has changed. Avoid any unnecessary or too verbose messages.
+- Every trailer carries a name and an email, so a commit can be traced back to
+whoever and whatever produced it:
+
+    ```
+    Date: August 23, 2026 @ 1:10PM (UTC+8)
+    Authored By: PheeLeep <ggprogrammin@gmail.com>
+    Assisted By: Claude Opus 5 <noreply@anthropic.com>
+    ```
 
 Re-read this convention on any commit message to be made.
