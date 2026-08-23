@@ -373,6 +373,9 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
     kind: "text",
     group: "entry",
     description: "Line shown under the menu while this entry is selected.",
+    // Distro tools write a second comment holding metadata they read back,
+    // such as machine-id and kernel-id, so repeats here are deliberate.
+    repeatable: true,
   },
   {
     key: "cmdline",
