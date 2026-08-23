@@ -1,7 +1,5 @@
-# Tauri + React + Typescript
+# LimineTweakGUI
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+A GUI Configuration Tweak for Limine Bootloader
 
-## Recommended IDE Setup
-
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+(documentation is still undergoing as the progress comes by. CONTRIBUTIONS and AGENTS will be added soon)
