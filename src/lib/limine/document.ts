@@ -75,10 +75,64 @@ export function setValue(
   return insertDirective(nodes, newDirective(keys[0], value, nodes));
 }
 
-/** Drop every directive under `key`. */
+/**
+ * Drop every directive under `key`, and the comment that described it.
+ *
+ * A comment block sitting directly above the removed line goes too, but only
+ * when nothing else is left for it to describe. That keeps a section heading
+ * such as `### Theme` when one of its settings is cleared, while not leaving
+ * `### Show warning instead of panic` standing over unrelated directives.
+ */
 export function removeValue(nodes: BodyNode[], key: string | string[]): BodyNode[] {
   const keys = toKeys(key);
-  return nodes.filter((node) => !matches(node, keys));
+
+  const removed = new Set<number>();
+  nodes.forEach((node, index) => {
+    if (matches(node, keys)) removed.add(index);
+  });
+  if (removed.size === 0) return nodes;
+
+  const orphaned = new Set<number>();
+  for (const index of removed) {
+    const block: number[] = [];
+    for (let above = index - 1; above >= 0 && nodes[above].kind === "comment"; above -= 1) {
+      block.push(above);
+    }
+    if (block.length === 0) continue;
+
+    // Whatever survives directly below still answers to that comment.
+    let below = index + 1;
+    while (removed.has(below)) below += 1;
+
+    const survivor = nodes[below];
+    if (survivor && (survivor.kind === "directive" || survivor.kind === "macro")) continue;
+
+    for (const line of block) orphaned.add(line);
+  }
+
+  // Removing a whole commented section would otherwise leave the blank line
+  // above it stacked on the one below. Only the seam is tidied, so blank lines
+  // elsewhere in the file stay exactly as the author left them.
+  const kept: BodyNode[] = [];
+  let justDropped = false;
+
+  nodes.forEach((node, index) => {
+    if (removed.has(index) || orphaned.has(index)) {
+      justDropped = true;
+      return;
+    }
+
+    const previous = kept[kept.length - 1];
+    if (justDropped && node.kind === "blank" && previous?.kind === "blank") {
+      justDropped = false;
+      return;
+    }
+
+    justDropped = false;
+    kept.push(node);
+  });
+
+  return kept;
 }
 
 /** Replace all values of a repeatable directive, keeping the first one's slot. */
@@ -126,7 +180,23 @@ function insertDirective(nodes: BodyNode[], directive: Directive): BodyNode[] {
       break;
     }
   }
-  return [...nodes.slice(0, at), directive, ...nodes.slice(at)];
+
+  // Landing under a commented section would read as part of it, so a new
+  // directive that has nothing to do with that comment gets its own space.
+  const separated = headsASection(nodes, at)
+    ? [{ kind: "blank" as const, line: SYNTHETIC, indent: "" }, directive]
+    : [directive];
+
+  return [...nodes.slice(0, at), ...separated, ...nodes.slice(at)];
+}
+
+/** Whether the run of options directly above `at` sits under a comment. */
+function headsASection(nodes: BodyNode[], at: number): boolean {
+  let index = at - 1;
+  while (index >= 0 && (nodes[index].kind === "directive" || nodes[index].kind === "macro")) {
+    index -= 1;
+  }
+  return index >= 0 && nodes[index].kind === "comment";
 }
 
 /** Swap one entry in the tree for an edited copy, matched by identity. */

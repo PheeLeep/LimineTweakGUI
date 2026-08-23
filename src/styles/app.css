@@ -617,6 +617,92 @@ code,
   color: var(--bs-emphasis-color);
 }
 
+/* ------------------------------------------ Settings ----- */
+
+.settings-group {
+  margin-bottom: 1rem;
+}
+
+.settings-group__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--bs-emphasis-color);
+}
+
+.settings-group__blurb {
+  margin: 0.125rem 0 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+/* A directive: what it does on the left, what it is set to on the right. */
+.field {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.625rem 0;
+  border-top: 1px solid var(--limine-line);
+}
+
+.field:first-of-type {
+  border-top: 0;
+}
+
+.field__text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.field__label {
+  font-family: var(--limine-mono);
+  font-size: 0.8125rem;
+  color: var(--bs-emphasis-color);
+}
+
+.field__hint {
+  margin: 0.125rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+.field__note {
+  font-style: italic;
+}
+
+.field__problem {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--bs-danger);
+}
+
+.field__control {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex: 0 0 auto;
+  width: 14rem;
+  justify-content: flex-end;
+}
+
+.field__control .form-control,
+.field__control .form-select {
+  font-family: var(--limine-mono);
+  font-size: 0.8125rem;
+}
+
+/* Only meaningful once a value is set, so it stays quiet until then. */
+.field__reset {
+  flex: 0 0 auto;
+  padding: 0.25rem;
+  line-height: 1;
+  color: var(--bs-secondary-color);
+}
+
+.field__reset:hover {
+  color: var(--bs-emphasis-color);
+}
+
 /* ---- View pane transition -------------------------------------- */
 
 @keyframes limine-pane-in {

@@ -15,6 +15,8 @@ export type ValueKind =
 /** Section a directive belongs to in the UI. */
 export type Group =
   | "boot"
+  /** How Limine behaves while booting, as opposed to how it looks. */
+  | "behavior"
   | "interface"
   | "terminal"
   | "hardware"
@@ -90,7 +92,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     kind: "boolean",
     options: YES_NO,
     default: "yes",
-    group: "interface",
+    group: "behavior",
     description: "Draw the menu in video mode. Turn it off to force text mode.",
   },
   {
@@ -98,7 +100,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     kind: "boolean",
     options: YES_NO,
     default: "no",
-    group: "interface",
+    group: "behavior",
     description: "Suppress output other than warnings.",
   },
   {
@@ -106,7 +108,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     kind: "boolean",
     options: YES_NO,
     default: "no",
-    group: "interface",
+    group: "behavior",
     description: "Print extra information while booting.",
   },
   {
@@ -371,11 +373,11 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   {
     key: "comment",
     kind: "text",
-    group: "entry",
-    description: "Line shown under the menu while this entry is selected.",
     // Distro tools write a second comment holding metadata they read back,
     // such as machine-id and kernel-id, so repeats here are deliberate.
     repeatable: true,
+    group: "entry",
+    description: "Line shown under the menu while this entry is selected.",
   },
   {
     key: "cmdline",

@@ -143,7 +143,7 @@ function checkNodes(
       seen.add(spec.key);
     }
 
-    const problem = checkValue(spec, node.value, macros);
+    const problem = checkDirectiveValue(spec, node.value, macros);
     if (problem) {
       diagnostics.push({ severity: "warning", message: problem, line: node.line });
     }
@@ -160,8 +160,13 @@ function unknownKeyMessage(key: string, scope: "global" | "entry"): string {
   return `${key} is not an option Limine knows.`;
 }
 
-/** Value shape per directive kind. Returns a message, or nothing when fine. */
-function checkValue(
+/**
+ * Value shape per directive kind. Returns a message, or nothing when fine.
+ *
+ * Exported so a form field can say the same thing about a value that the
+ * diagnostics list would, rather than growing a second opinion.
+ */
+export function checkDirectiveValue(
   spec: DirectiveSpec,
   raw: string,
   macros: Map<string, string>,
