@@ -1,0 +1,592 @@
+import type { Protocol } from "./types";
+
+/** How a value should be edited and checked. */
+export type ValueKind =
+  | "boolean"
+  | "number"
+  | "text"
+  | "path"
+  | "colour"
+  | "colour-list"
+  | "size"
+  | "resolution"
+  | "enum";
+
+/** Section a directive belongs to in the UI. */
+export type Group =
+  | "boot"
+  | "interface"
+  | "terminal"
+  | "hardware"
+  | "input"
+  | "editor"
+  | "entry"
+  | "protocol";
+
+export type DirectiveSpec = {
+  key: string;
+
+  /** Spellings Limine accepts for the same option, the key itself excluded. */
+  aliases?: readonly string[];
+  kind: ValueKind;
+
+  /** Allowed values when `kind` is `enum`. */
+  options?: readonly string[];
+  default?: string;
+
+  /** May appear more than once, such as `module_path`. */
+  repeatable?: boolean;
+
+  /** Protocols the option applies to. Absent means every protocol. */
+  protocols?: readonly Protocol[];
+  group: Group;
+  description: string;
+  
+  /** Firmware or platform limitation worth showing beside the control. */
+  note?: string;
+};
+
+export const PROTOCOLS: readonly { value: Protocol; label: string }[] = [
+  { value: "linux", label: "Linux" },
+  { value: "limine", label: "Limine" },
+  { value: "multiboot1", label: "Multiboot 1" },
+  { value: "multiboot2", label: "Multiboot 2" },
+  { value: "efi", label: "EFI chainload" },
+  { value: "efi_boot_entry", label: "EFI boot entry" },
+  { value: "bios", label: "BIOS chainload" },
+];
+
+const YES_NO = ["yes", "no"] as const;
+
+/** Options that live above the first entry. */
+export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
+  {
+    key: "timeout",
+    kind: "text",
+    default: "5",
+    group: "boot",
+    description:
+      "Seconds before the default entry boots. Decimals are allowed, 0 boots at once, and no waits for a key.",
+  },
+  {
+    key: "default_entry",
+    kind: "text",
+    default: "1",
+    group: "boot",
+    description:
+      "Entry selected on startup, either a 1-based number or a path such as OSes/Arch Linux.",
+  },
+  {
+    key: "remember_last_entry",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "boot",
+    description: "Preselect whatever was booted last time.",
+    note: "UEFI only.",
+  },
+  {
+    key: "graphics",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "interface",
+    description: "Draw the menu in video mode. Turn it off to force text mode.",
+  },
+  {
+    key: "quiet",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "interface",
+    description: "Suppress output other than warnings.",
+  },
+  {
+    key: "verbose",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "interface",
+    description: "Print extra information while booting.",
+  },
+  {
+    key: "wallpaper",
+    kind: "path",
+    repeatable: true,
+    group: "interface",
+    description:
+      "Background image in BMP, PNG, JPEG or QOI. List several and Limine picks one at random.",
+  },
+  {
+    key: "wallpaper_style",
+    kind: "enum",
+    options: ["tiled", "centered", "stretched"],
+    default: "stretched",
+    group: "interface",
+    description: "How the wallpaper fills the screen.",
+  },
+  {
+    key: "backdrop",
+    kind: "colour",
+    group: "interface",
+    description: "Colour behind the margins of a centered or tiled wallpaper.",
+  },
+  {
+    key: "interface_resolution",
+    kind: "resolution",
+    group: "interface",
+    description: "Resolution the menu runs at, as WIDTHxHEIGHT.",
+  },
+  {
+    key: "interface_rotation",
+    kind: "enum",
+    options: ["0", "90", "180", "270"],
+    default: "0",
+    group: "interface",
+    description: "Rotate the menu by this many degrees.",
+  },
+  {
+    key: "interface_branding",
+    kind: "text",
+    group: "interface",
+    description: "Text shown above the menu.",
+  },
+  {
+    key: "interface_branding_colour",
+    aliases: ["interface_branding_color"],
+    kind: "colour",
+    default: "00aaaa",
+    group: "interface",
+    description: "Colour of the branding text.",
+  },
+  {
+    key: "interface_help_hidden",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "interface",
+    description: "Hide the key binding help under the menu.",
+  },
+  {
+    key: "interface_help_colour",
+    aliases: ["interface_help_color"],
+    kind: "colour",
+    default: "00aa00",
+    group: "interface",
+    description: "Colour of the help text.",
+  },
+  {
+    key: "interface_help_colour_bright",
+    aliases: ["interface_help_color_bright"],
+    kind: "colour",
+    group: "interface",
+    description: "Accent colour for the countdown digits in the help text.",
+  },
+  {
+    key: "term_font",
+    kind: "path",
+    group: "terminal",
+    description: "Code page 437 font file for the terminal.",
+  },
+  {
+    key: "term_font_size",
+    kind: "size",
+    default: "8x16",
+    group: "terminal",
+    description: "Glyph size as WIDTHxHEIGHT.",
+  },
+  {
+    key: "term_font_scale",
+    kind: "size",
+    default: "1x1",
+    group: "terminal",
+    description: "Scale the glyphs up, as WIDTHxHEIGHT. 8 is the maximum.",
+  },
+  {
+    key: "term_font_spacing",
+    kind: "number",
+    default: "1",
+    group: "terminal",
+    description: "Pixels of horizontal space between glyphs.",
+  },
+  {
+    key: "term_palette",
+    kind: "colour-list",
+    group: "terminal",
+    description:
+      "The 8 base colours, separated by semicolons: black, red, green, brown, blue, magenta, cyan, grey.",
+  },
+  {
+    key: "term_palette_bright",
+    kind: "colour-list",
+    group: "terminal",
+    description:
+      "The 8 bright colours, separated by semicolons: dark grey, red, green, yellow, blue, magenta, cyan, white.",
+  },
+  {
+    key: "term_background",
+    kind: "colour",
+    group: "terminal",
+    description: "Terminal background as TTRRGGBB, where TT is transparency.",
+  },
+  {
+    key: "term_foreground",
+    kind: "colour",
+    group: "terminal",
+    description: "Terminal text colour.",
+  },
+  {
+    key: "term_background_bright",
+    kind: "colour",
+    group: "terminal",
+    description: "Background colour used for bright text.",
+  },
+  {
+    key: "term_foreground_bright",
+    kind: "colour",
+    group: "terminal",
+    description: "Bright text colour.",
+  },
+  {
+    key: "term_margin",
+    kind: "number",
+    group: "terminal",
+    description: "Margin in pixels around the terminal.",
+  },
+  {
+    key: "term_margin_gradient",
+    kind: "number",
+    group: "terminal",
+    description: "Thickness in pixels of the gradient at the margin.",
+  },
+  {
+    key: "serial",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "hardware",
+    description: "Mirror input and output over the serial port.",
+  },
+  {
+    key: "serial_baudrate",
+    kind: "number",
+    default: "115200",
+    group: "hardware",
+    description: "Serial port speed.",
+    note: "BIOS only.",
+  },
+  {
+    key: "randomise_memory",
+    aliases: ["randomize_memory"],
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "hardware",
+    description: "Fill usable memory with random data before booting.",
+  },
+  {
+    key: "hash_mismatch_panic",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "hardware",
+    description: "Refuse to boot when a file does not match its hash.",
+    note: "Always on under Secure Boot.",
+  },
+  {
+    key: "measured_boot",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "hardware",
+    description: "Measure loaded files into the TPM.",
+    note: "Always on under Secure Boot where a TPM 2.0 is available.",
+  },
+  {
+    key: "firmware_logo",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    group: "hardware",
+    description: "Restore the OEM logo before handing control to the kernel.",
+    note: "UEFI only.",
+  },
+  {
+    key: "global_dtb",
+    kind: "path",
+    group: "hardware",
+    description: "Device tree blob for Limine itself and for entries that accept one.",
+  },
+  {
+    key: "keyboard_layout",
+    kind: "enum",
+    options: ["dvorak", "azerty"],
+    group: "input",
+    description: "Remap keystrokes. Unset means US QWERTY.",
+  },
+  {
+    key: "mouse",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "input",
+    description: "Allow selecting entries with a pointer.",
+  },
+  {
+    key: "editor_enabled",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "editor",
+    description: "Let the boot menu open its own config editor.",
+    note: "Off by default once a config hash is enrolled.",
+  },
+  {
+    key: "editor_highlighting",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "editor",
+    description: "Colour the syntax inside that editor.",
+  },
+  {
+    key: "editor_validation",
+    kind: "boolean",
+    options: YES_NO,
+    default: "yes",
+    group: "editor",
+    description: "Warn about errors inside that editor.",
+  },
+];
+
+/** Options that live inside an entry. */
+export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
+  {
+    key: "protocol",
+    kind: "enum",
+    options: PROTOCOLS.map((protocol) => protocol.value),
+    group: "entry",
+    description: "How this entry is booted.",
+  },
+  {
+    key: "comment",
+    kind: "text",
+    group: "entry",
+    description: "Line shown under the menu while this entry is selected.",
+  },
+  {
+    key: "cmdline",
+    aliases: ["kernel_cmdline"],
+    kind: "text",
+    protocols: ["linux", "limine", "multiboot1", "multiboot2"],
+    group: "entry",
+    description: "Command line handed to the kernel.",
+  },
+  {
+    key: "if_fw_type",
+    kind: "enum",
+    options: ["BIOS", "UEFI"],
+    group: "entry",
+    description: "Only show the entry on this firmware.",
+  },
+  {
+    key: "if_arch",
+    kind: "text",
+    group: "entry",
+    description:
+      "Only show the entry on these architectures, separated by spaces: x86-64, ia-32, aarch64, riscv64, loongarch64.",
+  },
+  {
+    key: "path",
+    aliases: ["kernel_path"],
+    kind: "path",
+    protocols: ["linux", "limine", "multiboot1", "multiboot2"],
+    group: "protocol",
+    description: "Where the kernel is.",
+  },
+  {
+    key: "path",
+    aliases: ["image_path"],
+    kind: "path",
+    protocols: ["efi"],
+    group: "protocol",
+    description: "Where the EFI application is.",
+  },
+  {
+    key: "module_path",
+    kind: "path",
+    repeatable: true,
+    protocols: ["linux", "limine", "multiboot1", "multiboot2"],
+    group: "protocol",
+    description: "A module to load. Under Linux this is the initramfs.",
+  },
+  {
+    key: "module_string",
+    aliases: ["module_cmdline"],
+    kind: "text",
+    repeatable: true,
+    protocols: ["limine", "multiboot1", "multiboot2"],
+    group: "protocol",
+    description: "String attached to the module_path above it.",
+  },
+  {
+    key: "resolution",
+    kind: "resolution",
+    protocols: ["linux", "limine", "multiboot1", "multiboot2", "efi"],
+    group: "protocol",
+    description: "Video mode as WIDTHxHEIGHTxBPP. Leaving out BPP means 32.",
+  },
+  {
+    key: "textmode",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    protocols: ["linux", "multiboot1", "multiboot2"],
+    group: "protocol",
+    description: "Prefer text mode over a framebuffer.",
+    note: "BIOS only.",
+  },
+  {
+    key: "dtb_path",
+    kind: "path",
+    protocols: ["linux", "limine"],
+    group: "protocol",
+    description: "Device tree blob for this entry, overriding global_dtb.",
+  },
+  {
+    key: "kaslr",
+    kind: "boolean",
+    options: YES_NO,
+    default: "no",
+    protocols: ["limine"],
+    group: "protocol",
+    description: "Randomise where the kernel is loaded.",
+  },
+  {
+    key: "randomise_hhdm_base",
+    aliases: ["randomize_hhdm_base"],
+    kind: "boolean",
+    options: YES_NO,
+    protocols: ["limine"],
+    group: "protocol",
+    description:
+      "Randomise the base of the higher half direct map. On by default when KASLR is on.",
+  },
+  {
+    key: "paging_mode",
+    kind: "text",
+    protocols: ["limine"],
+    group: "protocol",
+    description:
+      "Fix the paging mode: 4level or 5level on x86-64 and aarch64, sv39, sv48 or sv57 on riscv64, 4level on loongarch64.",
+  },
+  {
+    key: "max_paging_mode",
+    kind: "text",
+    protocols: ["limine"],
+    group: "protocol",
+    description: "Highest paging mode the kernel will be booted with.",
+  },
+  {
+    key: "min_paging_mode",
+    kind: "text",
+    protocols: ["limine"],
+    group: "protocol",
+    description: "Lowest paging mode the kernel will be booted with.",
+  },
+  {
+    key: "entry",
+    kind: "text",
+    protocols: ["efi_boot_entry"],
+    group: "protocol",
+    description: "Name of the firmware boot entry to chainload.",
+  },
+  {
+    key: "drive",
+    kind: "number",
+    protocols: ["bios"],
+    group: "protocol",
+    description: "1-based drive to chainload. Defaults to the boot drive.",
+  },
+  {
+    key: "partition",
+    kind: "number",
+    protocols: ["bios"],
+    group: "protocol",
+    description: "1-based partition to chainload. 0 or unset means the MBR.",
+  },
+  {
+    key: "mbr_id",
+    kind: "text",
+    protocols: ["bios"],
+    group: "protocol",
+    description: "32-bit hex MBR identifier, which overrides drive.",
+  },
+  {
+    key: "gpt_uuid",
+    aliases: ["gpt_guid"],
+    kind: "text",
+    protocols: ["bios"],
+    group: "protocol",
+    description: "GPT GUID of the partition, which overrides drive and mbr_id.",
+  },
+];
+
+/* Lookups */
+
+function indexOf(specs: readonly DirectiveSpec[]): Map<string, DirectiveSpec> {
+  const index = new Map<string, DirectiveSpec>();
+  for (const spec of specs) {
+    for (const key of allKeys(spec)) {
+      if (!index.has(key)) index.set(key, spec);
+    }
+  }
+  return index;
+}
+
+const GLOBAL_INDEX = indexOf(GLOBAL_DIRECTIVES);
+const ENTRY_INDEX = indexOf(ENTRY_DIRECTIVES);
+
+/** Every spelling of a directive, its canonical key first. */
+export function allKeys(spec: DirectiveSpec): string[] {
+  return [spec.key, ...(spec.aliases ?? [])];
+}
+
+export function findGlobalSpec(key: string): DirectiveSpec | undefined {
+  return GLOBAL_INDEX.get(key);
+}
+
+/**
+ * Entry directive for `key`, preferring the one that fits `protocol`.
+ *
+ * `path` is the reason for the preference: it means a kernel under linux and
+ * limine, and an EFI application under efi.
+ */
+export function findEntrySpec(
+  key: string,
+  protocol?: Protocol,
+): DirectiveSpec | undefined {
+  if (protocol) {
+    const specific = ENTRY_DIRECTIVES.find(
+      (spec) =>
+        allKeys(spec).includes(key) && (spec.protocols?.includes(protocol) ?? true),
+    );
+    if (specific) return specific;
+  }
+  return ENTRY_INDEX.get(key);
+}
+
+/** Directives worth showing for an entry on this protocol. */
+export function entrySpecsFor(protocol?: Protocol): DirectiveSpec[] {
+  return ENTRY_DIRECTIVES.filter(
+    (spec) => !spec.protocols || (protocol ? spec.protocols.includes(protocol) : false),
+  );
+}
+
+export function globalSpecsIn(group: Group): DirectiveSpec[] {
+  return GLOBAL_DIRECTIVES.filter((spec) => spec.group === group);
+}
+
+export function isProtocol(value: string): value is Protocol {
+  return PROTOCOLS.some((protocol) => protocol.value === value);
+}

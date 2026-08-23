@@ -1,0 +1,267 @@
+import {
+  collectMacros,
+  expandMacros,
+  findEntry,
+  flattenEntries,
+  getDirective,
+  getValue,
+} from "./document";
+import { findEntrySpec, findGlobalSpec, type DirectiveSpec } from "./schema";
+import type { BodyNode, Diagnostic, Entry, LimineConfig, Protocol } from "./types";
+import {
+  hasMacroReference,
+  isColour,
+  isColourList,
+  isNumber,
+  isResolution,
+  isSize,
+  isTimeout,
+  normaliseProtocol,
+  parseBoolean,
+} from "./values";
+
+/** The one directive each protocol cannot boot without. */
+const REQUIRED_BY_PROTOCOL: Record<Protocol, string[]> = {
+  linux: ["path", "kernel_path"],
+  limine: ["path", "kernel_path"],
+  multiboot1: ["path", "kernel_path"],
+  multiboot2: ["path", "kernel_path"],
+  efi: ["path", "image_path"],
+  efi_boot_entry: ["entry"],
+  bios: [],
+};
+
+/** Macros Limine defines itself, so a config never assigns them. */
+const BUILT_IN_MACROS = ["ARCH", "FW_TYPE"];
+
+/**
+ * Check a parsed config against the directive catalogue.
+ *
+ * Separate from `parseConfig`, which only reports syntax: a config can be
+ * perfectly well formed and still name an option that does not exist.
+ */
+export function validateConfig(config: LimineConfig): Diagnostic[] {
+  const diagnostics: Diagnostic[] = [];
+  const macros = collectMacros(config);
+
+  checkNodes(config.preamble, "global", undefined, macros, diagnostics);
+  for (const entry of flattenEntries(config.entries)) {
+    checkEntry(entry, macros, diagnostics);
+  }
+  checkDefaultEntry(config, diagnostics);
+
+  return diagnostics.sort((left, right) => left.line - right.line);
+}
+
+function checkEntry(
+  entry: Entry,
+  macros: Map<string, string>,
+  diagnostics: Diagnostic[],
+): void {
+  const declared = getDirective(entry.body, "protocol");
+
+  // A branch that only groups sub-entries has nothing to boot itself, so it
+  // only needs a protocol when it carries options of its own.
+  if (!declared) {
+    const hasOptions = entry.body.some((node) => node.kind === "directive");
+    if (hasOptions || entry.children.length === 0) {
+      diagnostics.push({
+        severity: "error",
+        message: `"${entry.name}" has no protocol, so Limine cannot boot it.`,
+        line: entry.line,
+      });
+    }
+    checkNodes(entry.body, "entry", undefined, macros, diagnostics);
+    return;
+  }
+
+  const protocol = normaliseProtocol(declared.value);
+  if (!protocol) {
+    diagnostics.push({
+      severity: "error",
+      message: `"${declared.value}" is not a boot protocol Limine supports.`,
+      line: declared.line,
+    });
+    checkNodes(entry.body, "entry", undefined, macros, diagnostics);
+    return;
+  }
+
+  checkNodes(entry.body, "entry", protocol, macros, diagnostics);
+
+  const required = REQUIRED_BY_PROTOCOL[protocol];
+  if (required.length > 0 && getValue(entry.body, required) === undefined) {
+    diagnostics.push({
+      severity: "error",
+      message: `The ${protocol} protocol needs a ${required[0]}.`,
+      line: entry.line,
+    });
+  }
+}
+
+/** Walk one body list: unknown keys, wrong values, repeated options, macros. */
+function checkNodes(
+  nodes: BodyNode[],
+  scope: "global" | "entry",
+  protocol: Protocol | undefined,
+  macros: Map<string, string>,
+  diagnostics: Diagnostic[],
+): void {
+  const seen = new Set<string>();
+
+  for (const node of nodes) {
+    if (node.kind !== "directive") continue;
+
+    checkMacroReferences(node.value, node.line, macros, diagnostics);
+
+    const spec =
+      scope === "entry" ? findEntrySpec(node.key, protocol) : findGlobalSpec(node.key);
+
+    if (!spec) {
+      diagnostics.push({
+        severity: "warning",
+        message: unknownKeyMessage(node.key, scope),
+        line: node.line,
+      });
+      continue;
+    }
+
+    if (protocol && spec.protocols && !spec.protocols.includes(protocol)) {
+      diagnostics.push({
+        severity: "warning",
+        message: `The ${protocol} protocol ignores ${node.key}.`,
+        line: node.line,
+      });
+    }
+
+    if (!spec.repeatable) {
+      if (seen.has(spec.key)) {
+        diagnostics.push({
+          severity: "warning",
+          message: `${node.key} is set more than once here, and Limine keeps the first.`,
+          line: node.line,
+        });
+      }
+      seen.add(spec.key);
+    }
+
+    const problem = checkValue(spec, node.value, macros);
+    if (problem) {
+      diagnostics.push({ severity: "warning", message: problem, line: node.line });
+    }
+  }
+}
+
+function unknownKeyMessage(key: string, scope: "global" | "entry"): string {
+  if (scope === "global" && findEntrySpec(key)) {
+    return `${key} belongs inside an entry, not above the first one.`;
+  }
+  if (scope === "entry" && findGlobalSpec(key)) {
+    return `${key} is a global option and has no effect inside an entry.`;
+  }
+  return `${key} is not an option Limine knows.`;
+}
+
+/** Value shape per directive kind. Returns a message, or nothing when fine. */
+function checkValue(
+  spec: DirectiveSpec,
+  raw: string,
+  macros: Map<string, string>,
+): string | undefined {
+  const value = expandMacros(raw, macros);
+
+  // An unresolved macro is filled in by Limine at boot, so stop guessing here.
+  if (hasMacroReference(value)) return undefined;
+
+  if (value === "") {
+    return spec.kind === "text" ? undefined : `${spec.key} has no value.`;
+  }
+
+  switch (spec.kind) {
+    case "boolean":
+      return parseBoolean(value) === undefined
+        ? `${spec.key} takes yes or no, not "${value}".`
+        : undefined;
+    case "number":
+      return isNumber(value) ? undefined : `${spec.key} takes a number.`;
+    case "colour":
+      return isColour(value)
+        ? undefined
+        : `${spec.key} takes a hex colour such as 1e1e2e.`;
+    case "colour-list":
+      return isColourList(value)
+        ? undefined
+        : `${spec.key} takes hex colours separated by semicolons.`;
+    case "size":
+      return isSize(value) ? undefined : `${spec.key} takes a size such as 8x16.`;
+    case "resolution":
+      return isResolution(value)
+        ? undefined
+        : `${spec.key} takes a resolution such as 1920x1080.`;
+    case "enum":
+      return checkEnum(spec, value);
+    case "text":
+    case "path":
+      return spec.key === "timeout" && !isTimeout(value)
+        ? "timeout takes a number of seconds, or no."
+        : undefined;
+  }
+}
+
+function checkEnum(spec: DirectiveSpec, value: string): string | undefined {
+  const options = spec.options ?? [];
+  if (options.includes(value)) return undefined;
+
+  // protocol has its own alias, and yes/no options already read as booleans.
+  if (spec.key === "protocol" && normaliseProtocol(value)) return undefined;
+
+  return `${spec.key} takes one of: ${options.join(", ")}.`;
+}
+
+function checkMacroReferences(
+  value: string,
+  line: number,
+  macros: Map<string, string>,
+  diagnostics: Diagnostic[],
+): void {
+  for (const match of value.matchAll(/\$\{([^}]*)\}/g)) {
+    const name = match[1].trim();
+    if (macros.has(name) || BUILT_IN_MACROS.includes(name)) continue;
+
+    diagnostics.push({
+      severity: "warning",
+      message: `\${${name}} is used but never defined.`,
+      line,
+    });
+  }
+}
+
+/** `default_entry` may be a 1-based number or a slash path to an entry. */
+function checkDefaultEntry(config: LimineConfig, diagnostics: Diagnostic[]): void {
+  const directive = config.preamble.find(
+    (node) => node.kind === "directive" && node.key === "default_entry",
+  );
+  if (!directive || directive.kind !== "directive") return;
+
+  const value = expandMacros(directive.value, collectMacros(config));
+  if (hasMacroReference(value) || value === "") return;
+
+  if (isNumber(value)) {
+    const total = flattenEntries(config.entries).length;
+    if (Number(value) >= 1 && Number(value) <= total) return;
+
+    diagnostics.push({
+      severity: "warning",
+      message: `default_entry is ${value}, but the config has ${total} entries.`,
+      line: directive.line,
+    });
+    return;
+  }
+
+  if (findEntry(config, value)) return;
+
+  diagnostics.push({
+    severity: "warning",
+    message: `default_entry points at "${value}", which is not an entry in this config.`,
+    line: directive.line,
+  });
+}

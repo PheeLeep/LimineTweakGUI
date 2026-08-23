@@ -1,0 +1,118 @@
+import type { Protocol } from "./types";
+
+const TRUE_WORDS = ["yes", "true", "on", "1"];
+const FALSE_WORDS = ["no", "false", "off", "0"];
+
+/** Undefined when the text is not a yes or no value at all. */
+export function parseBoolean(value: string): boolean | undefined {
+  const word = value.trim().toLowerCase();
+  if (TRUE_WORDS.includes(word)) return true;
+  if (FALSE_WORDS.includes(word)) return false;
+  return undefined;
+}
+
+export function formatBoolean(on: boolean): string {
+  return on ? "yes" : "no";
+}
+
+/** RRGGBB, or TTRRGGBB where the terminal accepts transparency. */
+export function isColour(value: string): boolean {
+  return /^[0-9a-f]{6}$/i.test(value.trim()) || /^[0-9a-f]{8}$/i.test(value.trim());
+}
+
+/** The 8 semicolon separated colours a terminal palette takes. */
+export function splitColourList(value: string): string[] {
+  return value
+    .split(";")
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+}
+
+export function isColourList(value: string): boolean {
+  const colours = splitColourList(value);
+  return colours.length > 0 && colours.every(isColour);
+}
+
+/** WIDTHxHEIGHT, as font sizes and scales take. */
+export function isSize(value: string): boolean {
+  return /^\d+x\d+$/i.test(value.trim());
+}
+
+/** WIDTHxHEIGHT with an optional bit depth. */
+export function isResolution(value: string): boolean {
+  return /^\d+x\d+(x\d+)?$/i.test(value.trim());
+}
+
+export function isNumber(value: string): boolean {
+  return /^\d+(\.\d+)?$/.test(value.trim());
+}
+
+/** `timeout` is a number of seconds, or `no` to wait for a keypress. */
+export function isTimeout(value: string): boolean {
+  return value.trim().toLowerCase() === "no" || isNumber(value);
+}
+
+/** True once a value still holds a `${NAME}` that could not be resolved. */
+export function hasMacroReference(value: string): boolean {
+  return /\$\{[^}]*\}/.test(value);
+}
+
+/** Limine spells the first Multiboot protocol two ways. */
+export function normaliseProtocol(value: string): Protocol | undefined {
+  const name = value.trim();
+  if (name === "multiboot") return "multiboot1";
+
+  const known: Protocol[] = [
+    "linux",
+    "limine",
+    "multiboot1",
+    "multiboot2",
+    "efi",
+    "efi_boot_entry",
+    "bios",
+  ];
+  return known.find((protocol) => protocol === name);
+}
+
+/**
+ * Split a path into its resource and the part after it.
+ *
+ * Limine writes paths as `resource(argument):/path`, optionally prefixed with
+ * `$` for gzip and suffixed with `#hash`. A plain path with no resource comes
+ * back with an empty `resource`.
+ */
+export type LiminePath = {
+  compressed: boolean;
+  resource: string;
+  argument: string;
+  path: string;
+  hash: string;
+};
+
+const PATH_PATTERN = /^(\$?)([a-z_]+)\(([^)]*)\):(.*)$/i;
+
+export function parsePath(value: string): LiminePath {
+  const withoutHash = value.split("#");
+  const hash = withoutHash.length > 1 ? withoutHash.slice(1).join("#") : "";
+  const body = withoutHash[0];
+
+  const match = PATH_PATTERN.exec(body);
+  if (!match) {
+    return { compressed: false, resource: "", argument: "", path: body, hash };
+  }
+
+  return {
+    compressed: match[1] === "$",
+    resource: match[2],
+    argument: match[3],
+    path: match[4],
+    hash,
+  };
+}
+
+export function formatPath(parts: LiminePath): string {
+  const prefix = parts.compressed ? "$" : "";
+  const resource = parts.resource ? `${prefix}${parts.resource}(${parts.argument}):` : "";
+  const hash = parts.hash ? `#${parts.hash}` : "";
+  return `${resource}${parts.path}${hash}`;
+}

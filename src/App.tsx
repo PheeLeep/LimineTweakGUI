@@ -3,6 +3,7 @@ import { AppNavbar } from "./components/AppNavbar";
 import { AppSidebar } from "./components/AppSidebar";
 import { AboutPage } from "./features/about/AboutPage";
 import { AppearancePage } from "./features/appearance/AppearancePage";
+import { ConfigProvider } from "./features/config/ConfigProvider";
 import { EntriesPage } from "./features/entries/EntriesPage";
 import { EntryDetail } from "./features/entries/EntryDetail";
 import { GeneralPage } from "./features/general/GeneralPage";
@@ -17,7 +18,9 @@ function App() {
   return (
     <ThemeProvider>
       <MotionProvider>
-        <AppShell />
+        <ConfigProvider>
+          <AppShell />
+        </ConfigProvider>
       </MotionProvider>
     </ThemeProvider>
   );

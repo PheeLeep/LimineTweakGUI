@@ -317,7 +317,11 @@ code,
   padding: 1.5rem;
 }
 
+/* Filling pages lay their body out as a column so an editor can take the
+   leftover height instead of overflowing the pane. */
 .page--fill {
+  display: flex;
+  flex-direction: column;
   max-width: none;
   height: 100%;
   padding: 1.5rem;
@@ -477,6 +481,139 @@ code,
   padding: 0.125rem 0.375rem;
   border-radius: var(--limine-radius-sm);
   background: var(--limine-hover);
+  color: var(--bs-emphasis-color);
+}
+
+/* ------------------------------------------- Config state ----- */
+
+/* Shown in place of a page while no config is open. */
+.config-state {
+  display: grid;
+  place-items: center;
+  gap: 0.75rem;
+  max-width: 34rem;
+  margin: 0 auto;
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: var(--bs-secondary-color);
+}
+
+.config-state .lucide {
+  color: var(--limine-accent);
+}
+
+.config-state__body {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.config-state code {
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--limine-radius-sm);
+  background: var(--limine-hover);
+  color: var(--bs-emphasis-color);
+}
+
+/* -------------------------------------------- Raw editor ----- */
+
+.raw-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+  min-height: 0;
+}
+
+.raw-editor__bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+.raw-editor__hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.raw-editor__count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.raw-editor__field {
+  flex: 1;
+  min-height: 10rem;
+  resize: none;
+  padding: 0.75rem;
+  border: 1px solid var(--limine-line);
+  border-radius: var(--limine-radius);
+  background: var(--limine-surface);
+  color: var(--bs-body-color);
+  font-family: var(--limine-mono);
+  font-size: 0.8125rem;
+  line-height: 1.55;
+  tab-size: 4;
+}
+
+.raw-editor__field:focus {
+  outline: 2px solid var(--limine-accent);
+  outline-offset: -1px;
+}
+
+.raw-editor__clean {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+/* ------------------------------------------- Diagnostics ----- */
+
+.diagnostics {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.diagnostic {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.3125rem 0.5rem;
+  border: 0;
+  border-radius: var(--limine-radius-sm);
+  background: none;
+  text-align: left;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+  transition: background-color var(--limine-duration-fast) var(--limine-ease);
+}
+
+.diagnostic:hover {
+  background: var(--limine-hover);
+}
+
+.diagnostic--error .lucide {
+  color: var(--bs-danger);
+}
+
+.diagnostic--warning .lucide {
+  color: var(--bs-warning);
+}
+
+.diagnostic__line {
+  flex: 0 0 auto;
+  font-family: var(--limine-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.diagnostic__message {
+  min-width: 0;
   color: var(--bs-emphasis-color);
 }
 
