@@ -87,7 +87,7 @@
   color-scheme: light;
 
   /* Teal ramp. Only lightness moves between the steps, so hover and active
-     read as the same colour pressed rather than as a different one. The
+     read as the same color pressed rather than as a different one. The
      resting step is deep enough that white button labels clear 4.5:1 -
      teal sits high in luminance, so a lighter accent would fail there. */
   --limine-accent: #0f766e;

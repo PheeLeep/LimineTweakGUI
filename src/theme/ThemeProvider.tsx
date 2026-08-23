@@ -56,7 +56,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   const resolved: ResolvedTheme = mode === "system" ? systemTheme : mode;
 
   // Bootstrap 5.3 reads `data-bs-theme`; `color-scheme` fixes native
-  // scrollbars, form controls and the webview's default canvas colour.
+  // scrollbars, form controls and the webview's default canvas color.
   useEffect(() => {
     document.documentElement.setAttribute("data-bs-theme", resolved);
     document.documentElement.style.colorScheme = resolved;

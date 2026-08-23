@@ -1,4 +1,4 @@
-/* ── Window chrome ─────────────────────────────────────────────────────── */
+/* Window chrome */
 
 /** Which platform's titlebar the navbar imitates.
  *

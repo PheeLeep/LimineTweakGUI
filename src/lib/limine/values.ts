@@ -16,21 +16,21 @@ export function formatBoolean(on: boolean): string {
 }
 
 /** RRGGBB, or TTRRGGBB where the terminal accepts transparency. */
-export function isColour(value: string): boolean {
+export function isColor(value: string): boolean {
   return /^[0-9a-f]{6}$/i.test(value.trim()) || /^[0-9a-f]{8}$/i.test(value.trim());
 }
 
-/** The 8 semicolon separated colours a terminal palette takes. */
-export function splitColourList(value: string): string[] {
+/** The 8 semicolon separated colors a terminal palette takes. */
+export function splitColorList(value: string): string[] {
   return value
     .split(";")
     .map((part) => part.trim())
     .filter((part) => part !== "");
 }
 
-export function isColourList(value: string): boolean {
-  const colours = splitColourList(value);
-  return colours.length > 0 && colours.every(isColour);
+export function isColorList(value: string): boolean {
+  const colors = splitColorList(value);
+  return colors.length > 0 && colors.every(isColor);
 }
 
 /** WIDTHxHEIGHT, as font sizes and scales take. */
@@ -58,7 +58,7 @@ export function hasMacroReference(value: string): boolean {
 }
 
 /** Limine spells the first Multiboot protocol two ways. */
-export function normaliseProtocol(value: string): Protocol | undefined {
+export function normalizeProtocol(value: string): Protocol | undefined {
   const name = value.trim();
   if (name === "multiboot") return "multiboot1";
 

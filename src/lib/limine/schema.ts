@@ -6,8 +6,8 @@ export type ValueKind =
   | "number"
   | "text"
   | "path"
-  | "colour"
-  | "colour-list"
+  | "color"
+  | "color-list"
   | "size"
   | "resolution"
   | "enum";
@@ -127,9 +127,9 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "backdrop",
-    kind: "colour",
+    kind: "color",
     group: "interface",
-    description: "Colour behind the margins of a centered or tiled wallpaper.",
+    description: "Color behind the margins of a centered or tiled wallpaper.",
   },
   {
     key: "interface_resolution",
@@ -152,12 +152,12 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     description: "Text shown above the menu.",
   },
   {
-    key: "interface_branding_colour",
-    aliases: ["interface_branding_color"],
-    kind: "colour",
+    key: "interface_branding_color",
+    aliases: ["interface_branding_colour"],
+    kind: "color",
     default: "00aaaa",
     group: "interface",
-    description: "Colour of the branding text.",
+    description: "Color of the branding text.",
   },
   {
     key: "interface_help_hidden",
@@ -168,19 +168,19 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     description: "Hide the key binding help under the menu.",
   },
   {
-    key: "interface_help_colour",
-    aliases: ["interface_help_color"],
-    kind: "colour",
+    key: "interface_help_color",
+    aliases: ["interface_help_colour"],
+    kind: "color",
     default: "00aa00",
     group: "interface",
-    description: "Colour of the help text.",
+    description: "Color of the help text.",
   },
   {
-    key: "interface_help_colour_bright",
-    aliases: ["interface_help_color_bright"],
-    kind: "colour",
+    key: "interface_help_color_bright",
+    aliases: ["interface_help_colour_bright"],
+    kind: "color",
     group: "interface",
-    description: "Accent colour for the countdown digits in the help text.",
+    description: "Accent color for the countdown digits in the help text.",
   },
   {
     key: "term_font",
@@ -211,41 +211,41 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_palette",
-    kind: "colour-list",
+    kind: "color-list",
     group: "terminal",
     description:
-      "The 8 base colours, separated by semicolons: black, red, green, brown, blue, magenta, cyan, grey.",
+      "The 8 base colors, separated by semicolons: black, red, green, brown, blue, magenta, cyan, gray.",
   },
   {
     key: "term_palette_bright",
-    kind: "colour-list",
+    kind: "color-list",
     group: "terminal",
     description:
-      "The 8 bright colours, separated by semicolons: dark grey, red, green, yellow, blue, magenta, cyan, white.",
+      "The 8 bright colors, separated by semicolons: dark gray, red, green, yellow, blue, magenta, cyan, white.",
   },
   {
     key: "term_background",
-    kind: "colour",
+    kind: "color",
     group: "terminal",
     description: "Terminal background as TTRRGGBB, where TT is transparency.",
   },
   {
     key: "term_foreground",
-    kind: "colour",
+    kind: "color",
     group: "terminal",
-    description: "Terminal text colour.",
+    description: "Terminal text color.",
   },
   {
     key: "term_background_bright",
-    kind: "colour",
+    kind: "color",
     group: "terminal",
-    description: "Background colour used for bright text.",
+    description: "Background color used for bright text.",
   },
   {
     key: "term_foreground_bright",
-    kind: "colour",
+    kind: "color",
     group: "terminal",
-    description: "Bright text colour.",
+    description: "Bright text color.",
   },
   {
     key: "term_margin",
@@ -276,8 +276,8 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     note: "BIOS only.",
   },
   {
-    key: "randomise_memory",
-    aliases: ["randomize_memory"],
+    key: "randomize_memory",
+    aliases: ["randomise_memory"],
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -347,7 +347,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     options: YES_NO,
     default: "yes",
     group: "editor",
-    description: "Colour the syntax inside that editor.",
+    description: "Color the syntax inside that editor.",
   },
   {
     key: "editor_validation",
@@ -463,8 +463,8 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
     description: "Randomise where the kernel is loaded.",
   },
   {
-    key: "randomise_hhdm_base",
-    aliases: ["randomize_hhdm_base"],
+    key: "randomize_hhdm_base",
+    aliases: ["randomise_hhdm_base"],
     kind: "boolean",
     options: YES_NO,
     protocols: ["limine"],

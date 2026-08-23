@@ -31,7 +31,7 @@ const CONFIG_NAMES: &[&str] = &["limine.conf", "limine.cfg"];
 const BACKUP_SUFFIX: &str = ".ltgui.bak";
 
 /// Exit codes pkexec uses for a dismissed dialog and for a failed launch.
-const PKEXEC_NOT_AUTHORISED: i32 = 126;
+const PKEXEC_NOT_AUTHORIZED: i32 = 126;
 const PKEXEC_FAILED_TO_RUN: i32 = 127;
 
 #[derive(Serialize)]
@@ -104,7 +104,7 @@ pub fn find_configs() -> Discovery {
     Discovery { locations, locked }
 }
 
-/// Look for and read a config as root, in one authorisation prompt.
+/// Look for and read a config as root, in one authorization prompt.
 ///
 /// An ESP is usually mounted so that only root may even list it, so searching
 /// and opening have to happen in the same privileged step: doing them apart
@@ -285,10 +285,10 @@ cat -- "$src" > "$dest"
 }
 
 /// What pkexec's exit code means for the user.
-fn escalation_error(code: Option<i32>) -> ConfigError {
+pub fn escalation_error(code: Option<i32>) -> ConfigError {
     match code {
-        Some(PKEXEC_NOT_AUTHORISED) => {
-            ConfigError::Cancelled("The authorisation request was dismissed.".into())
+        Some(PKEXEC_NOT_AUTHORIZED) => {
+            ConfigError::Cancelled("The authorization request was dismissed.".into())
         }
         Some(PKEXEC_FAILED_TO_RUN) => {
             ConfigError::NoPkexec("pkexec could not run as root.".into())

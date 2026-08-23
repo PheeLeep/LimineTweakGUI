@@ -10,13 +10,13 @@ import { findEntrySpec, findGlobalSpec, type DirectiveSpec } from "./schema";
 import type { BodyNode, Diagnostic, Entry, LimineConfig, Protocol } from "./types";
 import {
   hasMacroReference,
-  isColour,
-  isColourList,
+  isColor,
+  isColorList,
   isNumber,
   isResolution,
   isSize,
   isTimeout,
-  normaliseProtocol,
+  normalizeProtocol,
   parseBoolean,
 } from "./values";
 
@@ -35,7 +35,7 @@ const REQUIRED_BY_PROTOCOL: Record<Protocol, string[]> = {
 const BUILT_IN_MACROS = ["ARCH", "FW_TYPE"];
 
 /**
- * Check a parsed config against the directive catalogue.
+ * Check a parsed config against the directive catalog.
  *
  * Separate from `parseConfig`, which only reports syntax: a config can be
  * perfectly well formed and still name an option that does not exist.
@@ -60,11 +60,10 @@ function checkEntry(
 ): void {
   const declared = getDirective(entry.body, "protocol");
 
-  // A branch that only groups sub-entries has nothing to boot itself, so it
-  // only needs a protocol when it carries options of its own.
+  // An entry holding sub-entries is a directory: it boots nothing itself, and
+  // CONFIG.md allows it a comment between it and its first sub-entry.
   if (!declared) {
-    const hasOptions = entry.body.some((node) => node.kind === "directive");
-    if (hasOptions || entry.children.length === 0) {
+    if (entry.children.length === 0) {
       diagnostics.push({
         severity: "error",
         message: `"${entry.name}" has no protocol, so Limine cannot boot it.`,
@@ -75,7 +74,7 @@ function checkEntry(
     return;
   }
 
-  const protocol = normaliseProtocol(declared.value);
+  const protocol = normalizeProtocol(declared.value);
   if (!protocol) {
     diagnostics.push({
       severity: "error",
@@ -137,7 +136,7 @@ function checkNodes(
       if (seen.has(spec.key)) {
         diagnostics.push({
           severity: "warning",
-          message: `${node.key} is set more than once here, and Limine keeps the first.`,
+          message: `${node.key} is set more than once here, so only one of them takes effect.`,
           line: node.line,
         });
       }
@@ -183,14 +182,14 @@ function checkValue(
         : undefined;
     case "number":
       return isNumber(value) ? undefined : `${spec.key} takes a number.`;
-    case "colour":
-      return isColour(value)
+    case "color":
+      return isColor(value)
         ? undefined
-        : `${spec.key} takes a hex colour such as 1e1e2e.`;
-    case "colour-list":
-      return isColourList(value)
+        : `${spec.key} takes a hex color such as 1e1e2e.`;
+    case "color-list":
+      return isColorList(value)
         ? undefined
-        : `${spec.key} takes hex colours separated by semicolons.`;
+        : `${spec.key} takes hex colors separated by semicolons.`;
     case "size":
       return isSize(value) ? undefined : `${spec.key} takes a size such as 8x16.`;
     case "resolution":
@@ -212,7 +211,7 @@ function checkEnum(spec: DirectiveSpec, value: string): string | undefined {
   if (options.includes(value)) return undefined;
 
   // protocol has its own alias, and yes/no options already read as booleans.
-  if (spec.key === "protocol" && normaliseProtocol(value)) return undefined;
+  if (spec.key === "protocol" && normalizeProtocol(value)) return undefined;
 
   return `${spec.key} takes one of: ${options.join(", ")}.`;
 }

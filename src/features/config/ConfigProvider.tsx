@@ -7,8 +7,13 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { ConfigError } from "../../lib/ipc";
 import {
-  ConfigError,
+  inspectEnrollment,
+  reenrollConfig,
+  type Enrollment,
+} from "../../lib/enrollment";
+import {
   findConfigs,
   readConfig,
   unlockConfig,
@@ -55,9 +60,14 @@ type ConfigContextValue = {
   saving: boolean;
   error: ConfigFailure | null;
   lastSave: WriteOutcome | null;
+  /** Whether this system pins the config's hash inside the bootloader. */
+  enrollment: Enrollment | null;
+  reenrolling: boolean;
+  /** True once a save has left the enrolled hash stale. */
+  needsReenroll: boolean;
   open: (path: string) => Promise<void>;
 
-  /** Search and open as root, which costs one authorisation prompt. */
+  /** Search and open as root, which costs one authorization prompt. */
   unlock: (path?: string) => Promise<void>;
   reload: () => Promise<void>;
 
@@ -67,6 +77,8 @@ type ConfigContextValue = {
   /** Edit the config through the model, which is what every other page does. */
   apply: (config: LimineConfig) => void;
   save: () => Promise<void>;
+  /** Redo the enrollment so the bootloader accepts the saved config. */
+  reenroll: () => Promise<void>;
   dismissError: () => void;
 };
 
@@ -95,9 +107,12 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ConfigFailure | null>(null);
   const [lastSave, setLastSave] = useState<WriteOutcome | null>(null);
+  const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
+  const [reenrolling, setReenrolling] = useState(false);
+  const [needsReenroll, setNeedsReenroll] = useState(false);
 
   // Text is the single source of truth: the model is derived from it and every
-  // structured edit is serialised straight back, so the two cannot drift.
+  // structured edit is serialized straight back, so the two cannot drift.
   const config = useMemo(() => parseConfig(text), [text]);
 
   const diagnostics = useMemo(() => {
@@ -188,6 +203,24 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     };
   }, [open]);
 
+  // Reading a setting file costs nothing and needs no password, so it happens
+  // up front rather than in the middle of a save.
+  useEffect(() => {
+    let cancelled = false;
+
+    void inspectEnrollment()
+      .then((found) => {
+        if (!cancelled) setEnrollment(found);
+      })
+      .catch(() => {
+        // Not knowing is the same as not enrolled for what the UI does here.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const reload = useCallback(async () => {
     if (!path) return;
     await (needsRoot ? unlock(path) : open(path));
@@ -214,12 +247,31 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       setSavedText(text);
       setLastSave(outcome);
       setNeedsRoot(outcome.escalated);
+
+      // The file on disk no longer matches the hash inside the bootloader.
+      if (enrollment?.enabled) setNeedsReenroll(true);
     } catch (failure) {
       setError(toFailure(failure));
     } finally {
       setSaving(false);
     }
-  }, [path, saving, text]);
+  }, [enrollment, path, saving, text]);
+
+  const reenroll = useCallback(async () => {
+    if (reenrolling) return;
+
+    setReenrolling(true);
+    setError(null);
+
+    try {
+      await reenrollConfig();
+      setNeedsReenroll(false);
+    } catch (failure) {
+      setError(toFailure(failure));
+    } finally {
+      setReenrolling(false);
+    }
+  }, [reenrolling]);
 
   const dismissError = useCallback(() => setError(null), []);
 
@@ -236,12 +288,16 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       saving,
       error,
       lastSave,
+      enrollment,
+      reenrolling,
+      needsReenroll,
       open,
       unlock,
       reload,
       setText,
       apply,
       save,
+      reenroll,
       dismissError,
     }),
     [
@@ -256,12 +312,16 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       saving,
       error,
       lastSave,
+      enrollment,
+      reenrolling,
+      needsReenroll,
       open,
       unlock,
       reload,
       setText,
       apply,
       save,
+      reenroll,
       dismissError,
     ],
   );

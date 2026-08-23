@@ -1,10 +1,11 @@
 import { useRef } from "react";
-import { Alert, Badge, Button, Spinner } from "react-bootstrap";
+import { Badge, Button, Spinner } from "react-bootstrap";
 import { AlertTriangle, RotateCw, Save, ShieldAlert, XCircle } from "lucide-react";
 import { Page } from "../../components/Page";
 import { ConfigGate } from "../config/ConfigGate";
 import { useConfig } from "../config/ConfigProvider";
 import { ManagedNotice } from "../config/ManagedNotice";
+import { SaveFeedback } from "../config/SaveFeedback";
 import type { Diagnostic } from "../../lib/limine";
 
 export function RawConfigPage() {
@@ -44,8 +45,7 @@ export function RawConfigPage() {
 }
 
 function RawEditor() {
-  const { text, setText, diagnostics, dirty, needsRoot, error, lastSave, dismissError } =
-    useConfig();
+  const { text, setText, diagnostics, dirty, needsRoot } = useConfig();
   const editor = useRef<HTMLTextAreaElement>(null);
 
   const errors = diagnostics.filter((item) => item.severity === "error").length;
@@ -65,27 +65,13 @@ function RawEditor() {
     <div className="raw-editor">
       <ManagedNotice />
 
-      {error && (
-        <Alert variant="danger" dismissible onClose={dismissError} className="mb-2">
-          <span className="fw-semibold">
-            {error.kind === "cancelled" ? "Not saved." : "The save failed."}
-          </span>{" "}
-          {error.message}
-        </Alert>
-      )}
-
-      {lastSave && !dirty && (
-        <Alert variant="success" className="mb-2">
-          Saved{lastSave.escalated ? " as root" : ""}.
-          {lastSave.backupPath && ` The previous config is at ${lastSave.backupPath}.`}
-        </Alert>
-      )}
+      <SaveFeedback />
 
       <div className="raw-editor__bar">
         {needsRoot && (
           <span className="raw-editor__hint">
             <ShieldAlert className="icon-sm" aria-hidden="true" />
-            Saving asks for authorisation.
+            Saving asks for authorization.
           </span>
         )}
         {dirty && <Badge bg="warning" text="dark">Unsaved changes</Badge>}

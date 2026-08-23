@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 type Props = {
   title: string;
   subtitle?: string;
-  /** Hand the page the full pane height instead of the centred column.
+  /** Hand the page the full pane height instead of the centered column.
    *  Anything that owns its own scrolling (the raw editor) wants this. */
   fill?: boolean;
   actions?: ReactNode;

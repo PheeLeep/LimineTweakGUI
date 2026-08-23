@@ -48,7 +48,7 @@ code,
 }
 
 /* Only a page that opts into filling the window turns the chain into a
-   flex column; every other view keeps plain block flow, where .page centres
+   flex column; every other view keeps plain block flow, where .page centers
    itself with auto margins. The Raw config editor is the case that needs
    it - a textarea has to stretch to the window rather than to its rows. */
 .app-main:has(.page--fill),
@@ -309,7 +309,7 @@ code,
 
 /* ------------------------------------------------- Page ----- */
 
-/* Standard page frame: a readable column that centres itself in the pane.
+/* Standard page frame: a readable column that centers itself in the pane.
    `page--fill` opts out, handing the page the full height instead. */
 .page {
   max-width: 60rem;
