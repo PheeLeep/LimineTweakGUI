@@ -19,8 +19,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
       <div className="config-state">
         <ShieldCheck className="icon-xl" aria-hidden="true" />
         <p className="config-state__body">
-          Your boot partition can only be read by root, which is how an EFI system
-          partition is normally mounted. Opening the config needs your password once.
+          Modification of Limine Config requires root access.
         </p>
         <Button variant="primary" onClick={() => void unlock()}>
           Unlock the config
@@ -64,8 +63,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     <div className="config-state">
       <FileQuestion className="icon-xl" aria-hidden="true" />
       <p className="config-state__body">
-        No Limine config was found in the usual places, so there is nothing to edit
-        yet. Limine normally keeps one at <code>{USUAL_PATH}</code>.
+        No Limine config was found in the usual places (example: <code>{USUAL_PATH}</code>)
       </p>
     </div>
   );

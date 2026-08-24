@@ -71,7 +71,7 @@ function RawEditor() {
         {needsRoot && (
           <span className="raw-editor__hint">
             <ShieldAlert className="icon-sm" aria-hidden="true" />
-            Saving asks for authorization.
+            Saving Limine configuration requires root access.
           </span>
         )}
         {dirty && <Badge bg="warning" text="dark">Unsaved changes</Badge>}
@@ -104,7 +104,7 @@ function DiagnosticList({
   onSelect: (line: number) => void;
 }) {
   if (diagnostics.length === 0) {
-    return <p className="raw-editor__clean">Nothing looks wrong with this config.</p>;
+    return null;
   }
 
   return (

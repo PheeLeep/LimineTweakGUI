@@ -2,6 +2,7 @@
 
 mod config_file;
 mod enrollment;
+mod media;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
@@ -12,6 +13,8 @@ pub fn run() {
             config_file::unlock_config,
             config_file::read_config,
             config_file::write_config,
+            media::index_images,
+            media::read_image,
             enrollment::inspect_enrollment,
             enrollment::reenroll_config,
         ])

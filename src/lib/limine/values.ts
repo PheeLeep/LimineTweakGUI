@@ -116,3 +116,35 @@ export function formatPath(parts: LiminePath): string {
   const hash = parts.hash ? `#${parts.hash}` : "";
   return `${resource}${parts.path}${hash}`;
 }
+
+/** A Limine color split into its optional transparency and its RGB part. */
+export type ColorParts = {
+  /** TT from TTRRGGBB, empty when the value is a plain RGB color. */
+  transparency: string;
+  rgb: string;
+};
+
+export function splitColor(value: string): ColorParts {
+  const hex = value.trim();
+  if (hex.length === 8) {
+    return { transparency: hex.slice(0, 2), rgb: hex.slice(2) };
+  }
+  return { transparency: "", rgb: hex };
+}
+
+/** Put a color back together, keeping the transparency it arrived with. */
+export function joinColor(parts: ColorParts): string {
+  return `${parts.transparency}${parts.rgb}`;
+}
+
+/** `#rrggbb` for an <input type="color">, which has no notion of TT. */
+export function toSwatch(value: string): string {
+  const { rgb } = splitColor(value);
+  return isColor(rgb) && rgb.length === 6 ? `#${rgb}` : "#000000";
+}
+
+/** Take a swatch back, leaving any transparency byte untouched. */
+export function fromSwatch(swatch: string, previous: string): string {
+  const { transparency } = splitColor(previous);
+  return joinColor({ transparency, rgb: swatch.replace("#", "").toLowerCase() });
+}

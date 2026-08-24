@@ -3,8 +3,10 @@ import {
   allKeys,
   collectMacros,
   getValue,
+  getValues,
   removeValue,
   setValue,
+  setValues,
   type DirectiveSpec,
 } from "../../lib/limine";
 import { useConfig } from "./ConfigProvider";
@@ -25,9 +27,22 @@ export function useGlobals() {
     [config],
   );
 
+  /** Every occurrence, for a directive Limine accepts more than once. */
+  const readAll = useCallback(
+    (spec: DirectiveSpec) => getValues(config.preamble, allKeys(spec)),
+    [config],
+  );
+
   const write = useCallback(
     (spec: DirectiveSpec, value: string) => {
       apply({ ...config, preamble: setValue(config.preamble, allKeys(spec), value) });
+    },
+    [apply, config],
+  );
+
+  const writeAll = useCallback(
+    (spec: DirectiveSpec, values: string[]) => {
+      apply({ ...config, preamble: setValues(config.preamble, allKeys(spec), values) });
     },
     [apply, config],
   );
@@ -39,5 +54,5 @@ export function useGlobals() {
     [apply, config],
   );
 
-  return { macros, read, write, clear };
+  return { macros, read, readAll, write, writeAll, clear };
 }
