@@ -7,6 +7,9 @@ export type Enrollment = {
   source: string | null;
   /** Helper that can redo the enrollment after a save. */
   helper: string | null;
+
+  /** The loader a fallback is checked against, when this system ships one. */
+  fallbackReference: string | null;
 };
 
 /**

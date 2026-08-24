@@ -363,7 +363,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     kind: "enum",
     options: ["dvorak", "azerty"],
     group: "input",
-    description: "Remap keystrokes. Unset means US QWERTY.",
+    description: "Remap keystrokes. Unset defaults to US QWERTY.",
   },
   {
     key: "mouse",

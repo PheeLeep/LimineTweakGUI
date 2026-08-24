@@ -34,6 +34,23 @@ const BACKUP_SUFFIX: &str = ".ltgui.bak";
 const PKEXEC_NOT_AUTHORIZED: i32 = 126;
 const PKEXEC_FAILED_TO_RUN: i32 = 127;
 
+/// What the privileged script exits with when it found no usable fallback.
+const NO_FALLBACK: i32 = 3;
+
+/// Partition roots a Limine install lives on, longest first so that
+/// `/boot/efi` is not mistaken for `/boot`.
+const ESP_ROOTS: &[&str] = &["/boot/efi", "/efi", "/boot"];
+
+/// Where `limine-install` puts the fallback loader on an ESP.
+const FALLBACK_TAIL: &str = "EFI/BOOT/BOOTX64.EFI";
+
+/// The package's own loader, which the fallback is copied from untouched.
+///
+/// A fallback that still matches this byte for byte carries no enrolled hash,
+/// so it boots a config the enrolled loader would refuse. That is the whole
+/// recovery path for `ENABLE_ENROLL_LIMINE_CONFIG`.
+pub const FALLBACK_SOURCE: &str = "/usr/share/limine/BOOTX64.EFI";
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ConfigLocation {
@@ -75,6 +92,10 @@ pub enum ConfigError {
     Rejected(String),
     Cancelled(String),
     NoPkexec(String),
+
+    /// Nothing was written: this system enrolls the config hash and no
+    /// un-enrolled loader was found to recover with.
+    NoFallback(String),
     Io(String),
 }
 
@@ -206,15 +227,26 @@ pub fn read_config(path: String) -> Result<ConfigFile, ConfigError> {
 ///
 /// The previous contents are copied beside it first, so a config that stops
 /// booting can be put back by hand from a live USB.
+///
+/// `require_fallback` refuses the write outright unless an un-enrolled loader
+/// is there to boot from. On a system that enrolls the config hash, a save
+/// with no fallback is what the Limine documentation warns will leave an
+/// unbootable machine, so the check happens before anything is touched.
 #[tauri::command]
 pub fn write_config(
     path: String,
     text: String,
     backup: bool,
+    require_fallback: bool,
 ) -> Result<WriteOutcome, ConfigError> {
     let path = accept(&path)?;
+    let gate = require_fallback && Path::new(FALLBACK_SOURCE).is_file();
 
     if is_writable(&path) {
+        if gate && !fallback_is_pristine() {
+            return Err(no_fallback());
+        }
+
         // Opening for append succeeded, so the file is there to be copied.
         let backup_path = backup.then(|| backup_path_for(&path));
         if let Some(target) = &backup_path {
@@ -230,7 +262,7 @@ pub fn write_config(
 
     // Whether the config is even there is not knowable from here when the ESP
     // is root-only, so the privileged step reports back what it actually did.
-    let backed_up = write_as_root(&path, &text, backup)?;
+    let backed_up = write_as_root(&path, &text, backup, gate)?;
 
     Ok(WriteOutcome {
         escalated: true,
@@ -238,26 +270,91 @@ pub fn write_config(
     })
 }
 
+/// Every place a fallback loader could sit, across the usual ESP roots.
+///
+/// All of them are tried rather than only the one holding the config: a
+/// separate `/boot` and ESP is a normal layout, and a fallback anywhere is
+/// still something the firmware can boot.
+fn fallback_candidates() -> Vec<PathBuf> {
+    ESP_ROOTS
+        .iter()
+        .map(|root| Path::new(root).join(FALLBACK_TAIL))
+        .collect()
+}
+
+/// True when some fallback loader still matches the package's own copy.
+fn fallback_is_pristine() -> bool {
+    let Ok(reference) = fs::read(FALLBACK_SOURCE) else {
+        return false;
+    };
+
+    fallback_candidates()
+        .iter()
+        .any(|candidate| fs::read(candidate).is_ok_and(|found| found == reference))
+}
+
+/// Why the gate refused, said in terms of what the user can go and fix.
+///
+/// A fallback left behind by an older Limine fails this too. That is worth
+/// treating the same: a loader that no longer matches the installed version
+/// is not something to find out about while trying to recover with it.
+fn no_fallback() -> ConfigError {
+    ConfigError::NoFallback(format!(
+        "This system enrolls the config hash into the bootloader, and the boot partition \
+         has no un-enrolled fallback loader at {FALLBACK_TAIL} matching the installed \
+         Limine. It is either missing or left over from an older version. Without one, a \
+         config the bootloader rejects cannot be recovered from this machine."
+    ))
+}
+
 /// Copy the new text into place as root, reporting whether a backup was made.
 ///
 /// The text goes to a temporary file the user owns and pkexec is handed only
 /// paths, as positional arguments to a fixed script: nothing the config
 /// contains is ever seen by the shell.
-fn write_as_root(path: &Path, text: &str, backup: bool) -> Result<bool, ConfigError> {
+fn write_as_root(
+    path: &Path,
+    text: &str,
+    backup: bool,
+    gate: bool,
+) -> Result<bool, ConfigError> {
     let staged = stage(text)?;
 
+    // The fallback check comes first so that a machine with no way back keeps
+    // the config it has. Nothing after the check can fail without set -e
+    // stopping the rest.
     let script = r#"
 set -e
 dest="$1"
 src="$2"
-if [ "$4" = "1" ] && [ -f "$dest" ]; then
-    cp -f -- "$dest" "$dest$3"
+suffix="$3"
+backup="$4"
+reference="$5"
+gate="$6"
+shift 6
+
+if [ "$gate" = "1" ]; then
+    usable=0
+    for candidate in "$@"; do
+        if cmp -s -- "$candidate" "$reference"; then
+            usable=1
+            break
+        fi
+    done
+    if [ "$usable" = "0" ]; then
+        exit 3
+    fi
+fi
+
+if [ "$backup" = "1" ] && [ -f "$dest" ]; then
+    cp -f -- "$dest" "$dest$suffix"
     echo backed-up
 fi
 cat -- "$src" > "$dest"
 "#;
 
-    let output = Command::new("pkexec")
+    let mut command = Command::new("pkexec");
+    command
         .arg("/bin/sh")
         .arg("-c")
         .arg(script)
@@ -266,8 +363,14 @@ cat -- "$src" > "$dest"
         .arg(&staged)
         .arg(BACKUP_SUFFIX)
         .arg(if backup { "1" } else { "0" })
-        .output();
+        .arg(FALLBACK_SOURCE)
+        .arg(if gate { "1" } else { "0" });
 
+    for candidate in fallback_candidates() {
+        command.arg(candidate);
+    }
+
+    let output = command.output();
     let _ = fs::remove_file(&staged);
 
     let output = output.map_err(|error| match error.kind() {
@@ -276,6 +379,10 @@ cat -- "$src" > "$dest"
         ),
         _ => ConfigError::Io(error.to_string()),
     })?;
+
+    if output.status.code() == Some(NO_FALLBACK) {
+        return Err(no_fallback());
+    }
 
     if !output.status.success() {
         return Err(escalation_error(output.status.code()));

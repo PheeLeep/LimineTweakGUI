@@ -4,7 +4,7 @@ use std::process::Command;
 
 use serde::Serialize;
 
-use crate::config_file::{escalation_error, ConfigError};
+use crate::config_file::{escalation_error, ConfigError, FALLBACK_SOURCE};
 
 /// The setting that makes a system enroll the config hash into the bootloader.
 const SETTING: &str = "ENABLE_ENROLL_LIMINE_CONFIG";
@@ -35,6 +35,12 @@ pub struct Enrollment {
     source: Option<String>,
     /// Helper that can redo the enrollment after a save.
     helper: Option<String>,
+
+    /// The loader a fallback is checked against, when this system ships one.
+    ///
+    /// Without it there is nothing to compare against, so a save cannot be
+    /// held back for want of a fallback and the user has to be told as much.
+    fallback_reference: Option<String>,
 }
 
 /// Whether saving the config here would leave its enrolled hash stale.
@@ -53,6 +59,9 @@ pub fn inspect_enrollment() -> Enrollment {
             .iter()
             .find(|helper| Path::new(helper).is_file())
             .map(|helper| helper.to_string()),
+        fallback_reference: Path::new(FALLBACK_SOURCE)
+            .is_file()
+            .then(|| FALLBACK_SOURCE.to_string()),
     }
 }
 
@@ -81,26 +90,39 @@ pub fn reenroll_config() -> Result<(), ConfigError> {
     Err(escalation_error(status.code()))
 }
 
-/// True when the setting is present and set to yes, comments ignored.
+/// True when the setting reads yes the way Limine itself reads it.
+///
+/// `load_key_value_config` in limine-common-functions exports every match as
+/// it goes, so the last assignment in the file wins, and `enroll_config`
+/// compares the value against `yes` exactly. Matching that bug for bug is the
+/// point here: this has to report what Limine will do, not what a line looks
+/// like it meant.
 fn reads_yes(path: &Path) -> bool {
     let Ok(text) = fs::read_to_string(path) else {
         return false;
     };
 
+    let mut enabled = false;
     for line in text.lines() {
-        let line = line.trim();
-        if line.starts_with('#') {
-            continue;
-        }
-
-        let Some(value) = line.strip_prefix(SETTING) else {
+        let Some(value) = assignment(line) else {
             continue;
         };
-        let Some(value) = value.trim_start().strip_prefix('=') else {
-            continue;
-        };
-
-        return value.trim().trim_matches(['"', '\'']).eq_ignore_ascii_case("yes");
+        enabled = value == "yes";
     }
-    false
+    enabled
+}
+
+/// The value this line gives the setting, if it assigns one at all.
+///
+/// Only whitespace ahead of the value is dropped, and at most one pair of
+/// double quotes, which is all the shell parser does. A trailing space really
+/// does stop Limine from enrolling, so it has to stop this from saying it will.
+fn assignment(line: &str) -> Option<&str> {
+    // A comment cannot reach the name, and a longer name that merely starts
+    // the same has something other than = after it.
+    let rest = line.trim_start().strip_prefix(SETTING)?;
+    let value = rest.trim_start().strip_prefix('=')?.trim_start();
+
+    let value = value.strip_suffix('"').unwrap_or(value);
+    Some(value.strip_prefix('"').unwrap_or(value))
 }

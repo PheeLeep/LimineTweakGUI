@@ -35,10 +35,36 @@ export function readConfig(path: string): Promise<ConfigFile> {
   return call<ConfigFile>("read_config", { path });
 }
 
+/**
+ * Suffix the backup copy gets, matching BACKUP_SUFFIX in config_file.rs.
+ *
+ * Only used to name the file before a write. What a save actually produced
+ * comes back as the outcome's backupPath.
+ */
+const BACKUP_SUFFIX = ".ltgui.bak";
+
+export function backupPathFor(path: string): string {
+  return `${path}${BACKUP_SUFFIX}`;
+}
+
+/**
+ * Save the config.
+ *
+ * Backup is explicit: it is a per-session decision, not a per-save one.
+ * `requireFallback` refuses the write unless an un-enrolled loader is on the
+ * boot partition to recover with, which only matters where the config hash is
+ * enrolled. Nothing is touched when that check fails.
+ */
 export function writeConfig(
   path: string,
   text: string,
-  backup = true,
+  backup: boolean,
+  requireFallback: boolean,
 ): Promise<WriteOutcome> {
-  return call<WriteOutcome>("write_config", { path, text, backup });
+  return call<WriteOutcome>("write_config", {
+    path,
+    text,
+    backup,
+    requireFallback,
+  });
 }

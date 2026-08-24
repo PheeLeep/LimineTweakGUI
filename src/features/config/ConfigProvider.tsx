@@ -4,9 +4,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { BackupPrompt } from "./BackupPrompt";
+import { CloseGuard } from "./CloseGuard";
 import { ConfigError } from "../../lib/ipc";
 import {
   inspectEnrollment,
@@ -44,6 +47,14 @@ export type ConfigFailure = {
   message: string;
 };
 
+/**
+ * Where the backup question stands for the config that is open.
+ *
+ * Asked once, then left alone: the answer covers every save until the app
+ * closes or another config is opened.
+ */
+type BackupState = "unasked" | "taken" | "declined";
+
 type ConfigContextValue = {
   status: ConfigStatus;
 
@@ -60,6 +71,9 @@ type ConfigContextValue = {
   saving: boolean;
   error: ConfigFailure | null;
   lastSave: WriteOutcome | null;
+
+  /** Where this session's copy of the original config went, if one was made. */
+  backupPath: string | null;
   /** Whether this system pins the config's hash inside the bootloader. */
   enrollment: Enrollment | null;
   reenrolling: boolean;
@@ -77,6 +91,12 @@ type ConfigContextValue = {
   /** Edit the config through the model, which is what every other page does. */
   apply: (config: LimineConfig) => void;
   save: () => Promise<void>;
+
+  /** Save with the fallback check waived, after being told what that costs. */
+  saveAnyway: () => void;
+
+  /** Put back the last config the bootloader accepts. */
+  rollback: () => Promise<void>;
   /** Redo the enrollment so the bootloader accepts the saved config. */
   reenroll: () => Promise<void>;
   dismissError: () => void;
@@ -107,6 +127,15 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<ConfigFailure | null>(null);
   const [lastSave, setLastSave] = useState<WriteOutcome | null>(null);
+  const [backupState, setBackupState] = useState<BackupState>("unasked");
+  const [backupPath, setBackupPath] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+
+  /** The text whose hash the bootloader currently accepts. */
+  const [enrolledText, setEnrolledText] = useState("");
+
+  /** Set when the user chose to save without a fallback to recover with. */
+  const [fallbackOverride, setFallbackOverride] = useState(false);
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [reenrolling, setReenrolling] = useState(false);
   const [needsReenroll, setNeedsReenroll] = useState(false);
@@ -121,6 +150,9 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     );
   }, [config]);
 
+  // Read inside load, which has to stay stable for the startup effect.
+  const openedPath = useRef<string | null>(null);
+
   /** Both ways in share everything after the read itself. */
   const load = useCallback(
     async (read: () => Promise<ConfigFile>, onDenied: () => void) => {
@@ -130,10 +162,23 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
 
       try {
         const file = await read();
+
+        // Another config has its own backup to answer for.
+        if (openedPath.current !== file.path) {
+          setBackupState("unasked");
+          setBackupPath(null);
+        }
+        openedPath.current = file.path;
+
         setPath(file.path);
         setNeedsRoot(!file.writable);
         setTextState(file.text);
         setSavedText(file.text);
+
+        // What is on disk is what the machine booted, so it is what the
+        // enrolled hash was taken from.
+        setEnrolledText(file.text);
+        setNeedsReenroll(false);
         setStatus("ready");
       } catch (failure) {
         const problem = toFailure(failure);
@@ -236,26 +281,109 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     setLastSave(null);
   }, []);
 
+  /** Only demanded where a stale hash would actually stop the machine. */
+  const gate = enrollment?.enabled === true && !fallbackOverride;
+
+  /**
+   * Put text on disk and leave the bootloader agreeing with it.
+   *
+   * The enroll is part of the save rather than a button afterwards: between
+   * the two the machine will not boot, and that window must not be something
+   * the user can walk away from.
+   */
+  const write = useCallback(
+    async (value: string, backup: boolean, requireFallback: boolean) => {
+      if (!path || saving) return;
+
+      setSaving(true);
+      setError(null);
+
+      try {
+        const outcome = await writeConfig(path, value, backup, requireFallback);
+        setTextState(value);
+        setSavedText(value);
+        setLastSave(outcome);
+        setNeedsRoot(outcome.escalated);
+        if (outcome.backupPath) setBackupPath(outcome.backupPath);
+
+        // Only a write that landed settles the question. A dismissed password
+        // prompt leaves the disk alone, so there is still nothing to fall back
+        // on and the next attempt should ask again.
+        setBackupState((current) => {
+          if (current !== "unasked") return current;
+          return outcome.backupPath ? "taken" : "declined";
+        });
+
+        // Putting back the text the bootloader already accepts needs no
+        // enroll: the pair matches again the moment it lands.
+        if (value === enrolledText) {
+          setNeedsReenroll(false);
+          return;
+        }
+
+        if (!enrollment?.enabled) return;
+
+        try {
+          await reenrollConfig();
+          setEnrolledText(value);
+          setNeedsReenroll(false);
+        } catch (failure) {
+          // Written but not enrolled is the state that does not boot, so it
+          // is reported as an error rather than a note.
+          setNeedsReenroll(true);
+          setError(toFailure(failure));
+        }
+      } catch (failure) {
+        setError(toFailure(failure));
+      } finally {
+        setSaving(false);
+      }
+    },
+    [enrolledText, enrollment, path, saving],
+  );
+
   const save = useCallback(async () => {
     if (!path || saving) return;
 
-    setSaving(true);
+    // The first change of the session is the one worth stopping at: the config
+    // still on disk is the one that booted this machine.
+    if (backupState === "unasked") {
+      setAsking(true);
+      return;
+    }
+    await write(text, false, gate);
+  }, [backupState, gate, path, saving, text, write]);
+
+  const answerBackup = useCallback(
+    (backup: boolean) => {
+      setAsking(false);
+      void write(text, backup, gate);
+    },
+    [gate, text, write],
+  );
+
+  /** Save with the fallback check waived, which the user has to ask for. */
+  const saveAnyway = useCallback(() => {
+    setFallbackOverride(true);
     setError(null);
 
-    try {
-      const outcome = await writeConfig(path, text);
-      setSavedText(text);
-      setLastSave(outcome);
-      setNeedsRoot(outcome.escalated);
-
-      // The file on disk no longer matches the hash inside the bootloader.
-      if (enrollment?.enabled) setNeedsReenroll(true);
-    } catch (failure) {
-      setError(toFailure(failure));
-    } finally {
-      setSaving(false);
+    if (backupState === "unasked") {
+      setAsking(true);
+      return;
     }
-  }, [enrollment, path, saving, text]);
+    void write(text, false, false);
+  }, [backupState, text, write]);
+
+  /**
+   * Put back the last config the bootloader accepts.
+   *
+   * Worth having when the enroll failed: the hash on disk is stale, but the
+   * one still inside the bootloader matches this text, so writing it is a
+   * complete undo without touching the bootloader at all.
+   */
+  const rollback = useCallback(async () => {
+    await write(enrolledText, false, false);
+  }, [enrolledText, write]);
 
   const reenroll = useCallback(async () => {
     if (reenrolling) return;
@@ -265,13 +393,16 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
 
     try {
       await reenrollConfig();
+
+      // The helper hashes the file on disk, which is the last text saved.
+      setEnrolledText(savedText);
       setNeedsReenroll(false);
     } catch (failure) {
       setError(toFailure(failure));
     } finally {
       setReenrolling(false);
     }
-  }, [reenrolling]);
+  }, [reenrolling, savedText]);
 
   const dismissError = useCallback(() => setError(null), []);
 
@@ -288,6 +419,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       saving,
       error,
       lastSave,
+      backupPath,
       enrollment,
       reenrolling,
       needsReenroll,
@@ -297,6 +429,8 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       setText,
       apply,
       save,
+      saveAnyway,
+      rollback,
       reenroll,
       dismissError,
     }),
@@ -312,6 +446,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       saving,
       error,
       lastSave,
+      backupPath,
       enrollment,
       reenrolling,
       needsReenroll,
@@ -321,10 +456,28 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       setText,
       apply,
       save,
+      saveAnyway,
+      rollback,
       reenroll,
       dismissError,
     ],
   );
 
-  return <ConfigContext.Provider value={value}>{children}</ConfigContext.Provider>;
+  // Kept here rather than on a page, so every save button asks the same way.
+  return (
+    <ConfigContext.Provider value={value}>
+      {children}
+
+      <BackupPrompt
+        show={asking}
+        path={path}
+        enrolled={enrollment?.enabled ?? false}
+        canCheckFallback={enrollment?.fallbackReference != null}
+        onAnswer={answerBackup}
+        onCancel={() => setAsking(false)}
+      />
+
+      <CloseGuard stale={needsReenroll} />
+    </ConfigContext.Provider>
+  );
 }
