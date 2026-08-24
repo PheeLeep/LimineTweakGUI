@@ -654,9 +654,17 @@ code,
 }
 
 .field__label {
-  font-family: var(--limine-mono);
-  font-size: 0.8125rem;
+  font-size: 0.875rem;
+  font-weight: 600;
   color: var(--bs-emphasis-color);
+}
+
+/* The config spelling, kept quieter than the name it follows. */
+.field__variable {
+  font-family: var(--limine-mono);
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: var(--bs-secondary-color);
 }
 
 .field__hint {

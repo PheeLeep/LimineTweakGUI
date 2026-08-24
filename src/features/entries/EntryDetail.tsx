@@ -5,6 +5,7 @@ import { Page, PageStub } from "../../components/Page";
 import { ConfigGate } from "../config/ConfigGate";
 import { useConfig } from "../config/ConfigProvider";
 import { DirectiveField } from "../config/DirectiveField";
+import { FieldLabel } from "../config/FieldLabel";
 import { useManaged } from "../config/ManagedNotice";
 import { SaveFeedback } from "../config/SaveFeedback";
 import { useEntry } from "../config/useEntry";
@@ -172,7 +173,7 @@ function EntryFields({
 
           <div className="field">
             <div className="field__text">
-              <span className="field__label">Name</span>
+              <FieldLabel label="Name" />
               <p className="field__hint">
                 The title shown in the boot menu. It is also half of the path
                 <code className="ms-1">default_entry</code> uses, so changing it
@@ -196,7 +197,7 @@ function EntryFields({
 
           <div className="field">
             <div className="field__text">
-              <span className="field__label">Path</span>
+              <FieldLabel label="Path" />
               <p className="field__hint">
                 What <code>default_entry</code> writes to select this entry.
               </p>
@@ -209,7 +210,7 @@ function EntryFields({
           {directory && (
             <div className="field">
               <div className="field__text">
-                <span className="field__label">expanded</span>
+                <FieldLabel label="Expanded" variable="expanded" />
                 <p className="field__hint">
                   Show the sub-entries open in the menu rather than collapsed.
                 </p>

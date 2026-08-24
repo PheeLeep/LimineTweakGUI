@@ -6,6 +6,7 @@ import { ConfigGate } from "../config/ConfigGate";
 import { useConfig } from "../config/ConfigProvider";
 import { ColorInput } from "../config/ColorInput";
 import { DirectiveField } from "../config/DirectiveField";
+import { FieldLabel } from "../config/FieldLabel";
 import { PaletteField } from "../config/PaletteField";
 import { PathListField } from "../config/PathListField";
 import { SaveFeedback } from "../config/SaveFeedback";
@@ -203,7 +204,7 @@ function FieldText({
 
   return (
     <div className="field__text">
-      <span className="field__label">{spec.key}</span>
+      <FieldLabel label={spec.label} variable={spec.key} />
       <p className="field__hint">
         {spec.description}
         {spec.note && <span className="field__note"> {spec.note}</span>}

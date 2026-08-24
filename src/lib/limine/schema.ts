@@ -28,6 +28,9 @@ export type Group =
 export type DirectiveSpec = {
   key: string;
 
+  /** Plain-language name for the form, with the key shown beside it. */
+  label: string;
+
   /** Spellings Limine accepts for the same option, the key itself excluded. */
   aliases?: readonly string[];
   kind: ValueKind;
@@ -64,6 +67,7 @@ const YES_NO = ["yes", "no"] as const;
 export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   {
     key: "timeout",
+    label: "Timeout",
     kind: "text",
     default: "5",
     group: "boot",
@@ -72,6 +76,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "default_entry",
+    label: "Default entry",
     kind: "text",
     default: "1",
     group: "boot",
@@ -80,6 +85,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "remember_last_entry",
+    label: "Remember last entry",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -89,6 +95,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "graphics",
+    label: "Graphical menu",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -97,6 +104,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "quiet",
+    label: "Quiet output",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -105,6 +113,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "verbose",
+    label: "Verbose output",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -113,6 +122,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "wallpaper",
+    label: "Wallpaper",
     kind: "path",
     repeatable: true,
     group: "interface",
@@ -121,6 +131,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "wallpaper_style",
+    label: "Wallpaper style",
     kind: "enum",
     options: ["tiled", "centered", "stretched"],
     default: "stretched",
@@ -129,18 +140,21 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "backdrop",
+    label: "Backdrop color",
     kind: "color",
     group: "interface",
     description: "Color behind the margins of a centered or tiled wallpaper.",
   },
   {
     key: "interface_resolution",
+    label: "Menu resolution",
     kind: "resolution",
     group: "interface",
     description: "Resolution the menu runs at, as WIDTHxHEIGHT.",
   },
   {
     key: "interface_rotation",
+    label: "Menu rotation",
     kind: "enum",
     options: ["0", "90", "180", "270"],
     default: "0",
@@ -149,12 +163,14 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "interface_branding",
+    label: "Branding text",
     kind: "text",
     group: "interface",
     description: "Text shown above the menu.",
   },
   {
     key: "interface_branding_color",
+    label: "Branding color",
     aliases: ["interface_branding_colour"],
     kind: "color",
     default: "00aaaa",
@@ -163,6 +179,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "interface_help_hidden",
+    label: "Hide help text",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -171,6 +188,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "interface_help_color",
+    label: "Help text color",
     aliases: ["interface_help_colour"],
     kind: "color",
     default: "00aa00",
@@ -179,6 +197,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "interface_help_color_bright",
+    label: "Help accent color",
     aliases: ["interface_help_colour_bright"],
     kind: "color",
     group: "interface",
@@ -186,12 +205,14 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_font",
+    label: "Terminal font",
     kind: "path",
     group: "terminal",
     description: "Code page 437 font file for the terminal.",
   },
   {
     key: "term_font_size",
+    label: "Font size",
     kind: "size",
     default: "8x16",
     group: "terminal",
@@ -199,6 +220,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_font_scale",
+    label: "Font scale",
     kind: "size",
     default: "1x1",
     group: "terminal",
@@ -206,6 +228,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_font_spacing",
+    label: "Glyph spacing",
     kind: "number",
     default: "1",
     group: "terminal",
@@ -213,6 +236,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_palette",
+    label: "Base palette",
     kind: "color-list",
     group: "terminal",
     description:
@@ -220,6 +244,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_palette_bright",
+    label: "Bright palette",
     kind: "color-list",
     group: "terminal",
     description:
@@ -227,42 +252,49 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "term_background",
+    label: "Terminal background",
     kind: "color",
     group: "terminal",
     description: "Terminal background as TTRRGGBB, where TT is transparency.",
   },
   {
     key: "term_foreground",
+    label: "Terminal text color",
     kind: "color",
     group: "terminal",
     description: "Terminal text color.",
   },
   {
     key: "term_background_bright",
+    label: "Bright background",
     kind: "color",
     group: "terminal",
     description: "Background color used for bright text.",
   },
   {
     key: "term_foreground_bright",
+    label: "Bright text color",
     kind: "color",
     group: "terminal",
     description: "Bright text color.",
   },
   {
     key: "term_margin",
+    label: "Terminal margin",
     kind: "number",
     group: "terminal",
     description: "Margin in pixels around the terminal.",
   },
   {
     key: "term_margin_gradient",
+    label: "Margin gradient",
     kind: "number",
     group: "terminal",
     description: "Thickness in pixels of the gradient at the margin.",
   },
   {
     key: "serial",
+    label: "Serial output",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -271,6 +303,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "serial_baudrate",
+    label: "Serial baud rate",
     kind: "number",
     default: "115200",
     group: "hardware",
@@ -279,6 +312,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "randomize_memory",
+    label: "Randomize memory",
     aliases: ["randomise_memory"],
     kind: "boolean",
     options: YES_NO,
@@ -288,6 +322,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "hash_mismatch_panic",
+    label: "Panic on hash mismatch",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -297,6 +332,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "measured_boot",
+    label: "Measured boot",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -306,6 +342,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "firmware_logo",
+    label: "Restore firmware logo",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -315,12 +352,14 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "global_dtb",
+    label: "Global device tree",
     kind: "path",
     group: "hardware",
     description: "Device tree blob for Limine itself and for entries that accept one.",
   },
   {
     key: "keyboard_layout",
+    label: "Keyboard layout",
     kind: "enum",
     options: ["dvorak", "azerty"],
     group: "input",
@@ -328,6 +367,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "mouse",
+    label: "Mouse support",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -336,6 +376,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "editor_enabled",
+    label: "Boot menu editor",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -345,6 +386,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "editor_highlighting",
+    label: "Editor highlighting",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -353,6 +395,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "editor_validation",
+    label: "Editor validation",
     kind: "boolean",
     options: YES_NO,
     default: "yes",
@@ -365,6 +408,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
 export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   {
     key: "protocol",
+    label: "Boot protocol",
     kind: "enum",
     options: PROTOCOLS.map((protocol) => protocol.value),
     group: "entry",
@@ -372,6 +416,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "comment",
+    label: "Comment",
     kind: "text",
     // Distro tools write a second comment holding metadata they read back,
     // such as machine-id and kernel-id, so repeats here are deliberate.
@@ -381,6 +426,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "cmdline",
+    label: "Kernel command line",
     aliases: ["kernel_cmdline"],
     kind: "text",
     protocols: ["linux", "limine", "multiboot1", "multiboot2"],
@@ -389,6 +435,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "if_fw_type",
+    label: "Firmware requirement",
     kind: "enum",
     options: ["BIOS", "UEFI"],
     group: "entry",
@@ -396,6 +443,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "if_arch",
+    label: "Architecture requirement",
     kind: "text",
     group: "entry",
     description:
@@ -403,6 +451,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "path",
+    label: "Kernel path",
     aliases: ["kernel_path"],
     kind: "path",
     protocols: ["linux", "limine", "multiboot1", "multiboot2"],
@@ -411,6 +460,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "path",
+    label: "EFI application path",
     aliases: ["image_path"],
     kind: "path",
     protocols: ["efi"],
@@ -419,6 +469,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "module_path",
+    label: "Module path",
     kind: "path",
     repeatable: true,
     protocols: ["linux", "limine", "multiboot1", "multiboot2"],
@@ -427,6 +478,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "module_string",
+    label: "Module string",
     aliases: ["module_cmdline"],
     kind: "text",
     repeatable: true,
@@ -436,6 +488,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "resolution",
+    label: "Video mode",
     kind: "resolution",
     protocols: ["linux", "limine", "multiboot1", "multiboot2", "efi"],
     group: "protocol",
@@ -443,6 +496,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "textmode",
+    label: "Text mode",
     kind: "boolean",
     options: YES_NO,
     default: "no",
@@ -453,6 +507,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "dtb_path",
+    label: "Device tree",
     kind: "path",
     protocols: ["linux", "limine"],
     group: "protocol",
@@ -460,25 +515,28 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "kaslr",
+    label: "KASLR",
     kind: "boolean",
     options: YES_NO,
     default: "no",
     protocols: ["limine"],
     group: "protocol",
-    description: "Randomise where the kernel is loaded.",
+    description: "Randomize where the kernel is loaded.",
   },
   {
     key: "randomize_hhdm_base",
+    label: "Randomize HHDM base",
     aliases: ["randomise_hhdm_base"],
     kind: "boolean",
     options: YES_NO,
     protocols: ["limine"],
     group: "protocol",
     description:
-      "Randomise the base of the higher half direct map. On by default when KASLR is on.",
+      "Randomize the base of the higher half direct map. On by default when KASLR is on.",
   },
   {
     key: "paging_mode",
+    label: "Paging mode",
     kind: "text",
     protocols: ["limine"],
     group: "protocol",
@@ -487,6 +545,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "max_paging_mode",
+    label: "Maximum paging mode",
     kind: "text",
     protocols: ["limine"],
     group: "protocol",
@@ -494,6 +553,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "min_paging_mode",
+    label: "Minimum paging mode",
     kind: "text",
     protocols: ["limine"],
     group: "protocol",
@@ -501,6 +561,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "entry",
+    label: "Firmware entry name",
     kind: "text",
     protocols: ["efi_boot_entry"],
     group: "protocol",
@@ -508,6 +569,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "drive",
+    label: "Drive",
     kind: "number",
     protocols: ["bios"],
     group: "protocol",
@@ -515,6 +577,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "partition",
+    label: "Partition",
     kind: "number",
     protocols: ["bios"],
     group: "protocol",
@@ -522,6 +585,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "mbr_id",
+    label: "MBR identifier",
     kind: "text",
     protocols: ["bios"],
     group: "protocol",
@@ -529,6 +593,7 @@ export const ENTRY_DIRECTIVES: readonly DirectiveSpec[] = [
   },
   {
     key: "gpt_uuid",
+    label: "GPT GUID",
     aliases: ["gpt_guid"],
     kind: "text",
     protocols: ["bios"],

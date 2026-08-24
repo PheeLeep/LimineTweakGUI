@@ -7,6 +7,7 @@ import {
   parseBoolean,
   type DirectiveSpec,
 } from "../../lib/limine";
+import { FieldLabel } from "./FieldLabel";
 
 type Props = {
   spec: DirectiveSpec;
@@ -50,9 +51,7 @@ export function DirectiveField({
   return (
     <div className="field">
       <div className="field__text">
-        <label className="field__label" htmlFor={id}>
-          {spec.key}
-        </label>
+        <FieldLabel label={spec.label} variable={spec.key} htmlFor={id} />
         <p className="field__hint">
           {spec.description}
           {spec.note && <span className="field__note"> {spec.note}</span>}
