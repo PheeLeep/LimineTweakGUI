@@ -148,3 +148,32 @@ export function fromSwatch(swatch: string, previous: string): string {
   const { transparency } = splitColor(previous);
   return joinColor({ transparency, rgb: swatch.replace("#", "").toLowerCase() });
 }
+
+/**
+ * A name as it sits inside an entry path.
+ *
+ * CONFIG.md gives `/` as the separator and reserves `\` and `#`, so a name
+ * containing one has to say it means the character itself.
+ */
+export function escapeEntryName(name: string): string {
+  return name.replace(/[\\/#]/g, (character) => `\\${character}`);
+}
+
+export function unescapeEntryName(segment: string): string {
+  return segment.replace(/\\([\\/#])/g, "$1");
+}
+
+/**
+ * The path `default_entry` uses to address an entry.
+ *
+ * Siblings are allowed to share a name, so the repeats carry `#N` counting
+ * from the second, which is what CONFIG.md documents.
+ */
+export function entryPath(
+  parentPath: string | null,
+  name: string,
+  twin: number,
+): string {
+  const segment = `${escapeEntryName(name)}${twin > 0 ? `#${twin}` : ""}`;
+  return parentPath ? `${parentPath}/${segment}` : segment;
+}

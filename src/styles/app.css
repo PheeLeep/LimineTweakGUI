@@ -939,3 +939,161 @@ code,
 .app-pane {
   animation: limine-pane-in var(--limine-duration-slow) var(--limine-ease-out);
 }
+
+/* ------------------------------------- Boot entries ----- */
+
+.entry-tree {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* The row splits in two: the whole name opens the entry, the buttons act on
+   it. Nesting them would put a button inside a button. */
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 0.75rem 0 0;
+  border-top: 1px solid var(--limine-line);
+}
+
+.entry-row:first-child {
+  border-top: 0;
+}
+
+.entry-row:hover {
+  background: var(--limine-hover);
+}
+
+.entry-row__open {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding: 0.625rem 0.25rem 0.625rem 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.entry-row__nest {
+  flex: 0 0 auto;
+  color: var(--bs-secondary-color);
+}
+
+.entry-row__text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.entry-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 550;
+  color: var(--bs-emphasis-color);
+}
+
+.entry-row__comment {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}
+
+.entry-row__lock,
+.entry-row__chevron {
+  flex: 0 0 auto;
+  color: var(--bs-secondary-color);
+}
+
+.entry-row__actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0.125rem;
+}
+
+.entry-row__action {
+  padding: 0.125rem 0.375rem;
+  font-size: 0.8125rem;
+  text-decoration: none;
+  color: var(--bs-secondary-color);
+}
+
+.entry-row__action:hover:not(:disabled) {
+  color: var(--bs-emphasis-color);
+}
+
+.entry-row__action--danger:hover:not(:disabled) {
+  color: var(--bs-danger);
+}
+
+/* The sub-entry list inside a directory, which has no row actions. */
+.entry-tree--plain .entry-row {
+  padding-right: 0;
+}
+
+.entry-path {
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+/* --------------------------------------- Modules ----- */
+
+.module-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.module {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.module__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.module__row .form-control {
+  font-family: var(--limine-mono);
+  font-size: 0.8125rem;
+}
+
+/* Indented under its path, because that is what it belongs to. */
+.module__string {
+  margin-left: 1.25rem;
+  width: auto;
+  font-size: 0.8125rem;
+}
+
+.module__action {
+  flex: 0 0 auto;
+  padding: 0.125rem 0.375rem;
+  text-decoration: none;
+  color: var(--bs-secondary-color);
+}
+
+.module__action:hover:not(:disabled) {
+  color: var(--bs-emphasis-color);
+}
+
+.module__action--danger:hover:not(:disabled) {
+  color: var(--bs-danger);
+}
+
+.module-list__empty {
+  margin: 0;
+  font-size: 0.8125rem;
+  color: var(--bs-secondary-color);
+}

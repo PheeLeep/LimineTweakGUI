@@ -21,6 +21,13 @@ export function serializeConfig(config: LimineConfig): string {
 }
 
 function renderEntry(entry: Entry, lines: string[]): void {
+  // An entry that was never in the file starts its own block, the way entries
+  // are normally spaced, rather than butting against the options above it.
+  // Only the top level: CONFIG.md wants a sub-entry right after its directory,
+  // and a renamed entry keeps its line number, so it is left where it sits.
+  const added = entry.line === 0 && entry.depth === 1;
+  if (added && lines.length > 0 && lines[lines.length - 1] !== "") lines.push("");
+
   lines.push(
     entry.raw ??
       entry.indent + "/".repeat(entry.depth) + (entry.expanded ? "+" : "") + entry.name,

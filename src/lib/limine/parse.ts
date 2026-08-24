@@ -1,4 +1,5 @@
 import type { BodyNode, Diagnostic, Entry, LimineConfig } from "./types";
+import { entryPath } from "./values";
 
 const MACRO_ASSIGNMENT = /^\$\{([^}]*)\}\s*=(.*)$/;
 
@@ -43,10 +44,11 @@ export function parseConfig(text: string): LimineConfig {
       stack.length = entry.depth - 1;
       const parent = stack[stack.length - 1];
 
-      entry.id = parent ? `${parent.id}/${entry.name}` : entry.name;
-      warnOnDuplicateId(entry, parent ? parent.children : entries, diagnostics);
+      const siblings = parent ? parent.children : entries;
+      const twin = siblings.filter((sibling) => sibling.name === entry.name).length;
+      entry.id = entryPath(parent?.id ?? null, entry.name, twin);
 
-      (parent ? parent.children : entries).push(entry);
+      siblings.push(entry);
       stack.push(entry);
       return;
     }
@@ -132,20 +134,6 @@ function parseEntryHeader(
     indent,
     raw,
   };
-}
-
-function warnOnDuplicateId(
-  entry: Entry,
-  siblings: Entry[],
-  diagnostics: Diagnostic[],
-): void {
-  if (!siblings.some((sibling) => sibling.name === entry.name)) return;
-
-  diagnostics.push({
-    severity: "warning",
-    message: `Another entry is already named "${entry.name}" here, so default_entry cannot address either by path.`,
-    line: entry.line,
-  });
 }
 
 function dropTrailingBlank(nodes: BodyNode[], lines: string[]): void {

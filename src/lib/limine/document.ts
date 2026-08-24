@@ -213,6 +213,160 @@ export function replaceEntry(
   });
 }
 
+/** Where an entry sits: its parent, and the level it shares with its siblings. */
+export function locateEntry(
+  entries: Entry[],
+  target: Entry,
+  parent: Entry | null = null,
+): { parent: Entry | null; siblings: Entry[] } | undefined {
+  if (entries.includes(target)) return { parent, siblings: entries };
+
+  for (const entry of entries) {
+    const found = locateEntry(entry.children, target, entry);
+    if (found) return found;
+  }
+  return undefined;
+}
+
+/** Drop an entry, and everything nested under it. */
+export function removeEntry(entries: Entry[], target: Entry): Entry[] {
+  return entries
+    .filter((entry) => entry !== target)
+    .map((entry) =>
+      entry.children.length === 0
+        ? entry
+        : { ...entry, children: removeEntry(entry.children, target) },
+    );
+}
+
+/** Move an entry among its own siblings, which is the order the menu shows. */
+export function moveEntry(entries: Entry[], target: Entry, by: number): Entry[] {
+  const at = entries.indexOf(target);
+
+  if (at < 0) {
+    return entries.map((entry) =>
+      entry.children.length === 0
+        ? entry
+        : { ...entry, children: moveEntry(entry.children, target, by) },
+    );
+  }
+
+  const to = at + by;
+  if (to < 0 || to >= entries.length) return entries;
+
+  const reordered = entries.slice();
+  reordered.splice(to, 0, ...reordered.splice(at, 1));
+  return reordered;
+}
+
+/** Add an entry, at the end of the top level or of a parent's children. */
+export function addEntry(entries: Entry[], parent: Entry | null, name: string): Entry[] {
+  if (!parent) return [...entries, newEntry(name, 1)];
+
+  return replaceEntry(entries, parent, {
+    ...parent,
+    children: [...parent.children, newEntry(name, parent.depth + 1)],
+  });
+}
+
+/** A blank entry, which the header line is printed from rather than reused. */
+export function newEntry(name: string, depth: number): Entry {
+  return {
+    kind: "entry",
+    depth,
+    name,
+    expanded: false,
+    id: name,
+    body: [],
+    children: [],
+    line: SYNTHETIC,
+    indent: "",
+  };
+}
+
+/**
+ * A module, which Limine writes as a path followed by its optional string.
+ *
+ * The pairing is positional: `module_string` belongs to the `module_path`
+ * above it, so the two cannot be read or written as independent lists.
+ */
+export type Module = {
+  path: string;
+  string?: string;
+};
+
+const MODULE_PATH = ["module_path"];
+const MODULE_STRING = ["module_string", "module_cmdline"];
+
+export function getModules(nodes: BodyNode[]): Module[] {
+  const modules: Module[] = [];
+
+  for (const node of nodes) {
+    if (node.kind !== "directive") continue;
+
+    if (MODULE_PATH.includes(node.key)) {
+      modules.push({ path: node.value });
+      continue;
+    }
+
+    // A string with no path above it is Limine's problem to report, not
+    // something to attach to an unrelated module.
+    if (MODULE_STRING.includes(node.key) && modules.length > 0) {
+      modules[modules.length - 1].string = node.value;
+    }
+  }
+  return modules;
+}
+
+/**
+ * Write the module list back, in place of the lines it came from.
+ *
+ * A line whose key and value are unchanged is reused rather than rebuilt, so
+ * modules the user did not touch still go out byte for byte.
+ */
+export function setModules(nodes: BodyNode[], modules: Module[]): BodyNode[] {
+  const spare = nodes.filter(
+    (node): node is Directive =>
+      node.kind === "directive" &&
+      (MODULE_PATH.includes(node.key) || MODULE_STRING.includes(node.key)),
+  );
+
+  const take = (keys: string[], value: string): Directive => {
+    const at = spare.findIndex((node) => keys.includes(node.key) && node.value === value);
+    if (at >= 0) return spare.splice(at, 1)[0];
+
+    return newDirective(keys[0], value, nodes);
+  };
+
+  const rendered = modules.flatMap((module) => {
+    const lines = [take(MODULE_PATH, module.path)];
+    if (module.string !== undefined && module.string !== "") {
+      lines.push(take(MODULE_STRING, module.string));
+    }
+    return lines;
+  });
+
+  let placed = false;
+  const kept: BodyNode[] = [];
+
+  for (const node of nodes) {
+    const isModule =
+      node.kind === "directive" &&
+      (MODULE_PATH.includes(node.key) || MODULE_STRING.includes(node.key));
+
+    if (isModule) {
+      if (!placed) {
+        kept.push(...rendered);
+        placed = true;
+      }
+      continue;
+    }
+    kept.push(node);
+  }
+
+  return placed ? kept : rendered.reduce(insertDirective, kept);
+}
+
 /** Macros defined in the preamble, where Limine expects them. */
 export function collectMacros(config: LimineConfig): Map<string, string> {
   const macros = new Map<string, string>();
