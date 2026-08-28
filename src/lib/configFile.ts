@@ -43,22 +43,38 @@ export function readConfig(path: string): Promise<ConfigFile> {
  */
 const BACKUP_SUFFIX = ".ltgui.bak";
 
-export function backupPathFor(path: string): string {
-  return `${path}${BACKUP_SUFFIX}`;
+export function backupPathFor(path: string, stamp: string): string {
+  return `${path}.${stamp}${BACKUP_SUFFIX}`;
+}
+
+/**
+ * The date and time a backup is named after.
+ *
+ * Local time, since the name is there to be read. No colons or spaces: the
+ * copy lands on the ESP, and FAT32 takes neither.
+ */
+export function backupStamp(when: Date = new Date()): string {
+  const pad = (value: number) => String(value).padStart(2, "0");
+
+  const day = [when.getFullYear(), pad(when.getMonth() + 1), pad(when.getDate())];
+  const time = [when.getHours(), when.getMinutes(), when.getSeconds()].map(pad);
+
+  return `${day.join("-")}_${time.join("")}`;
 }
 
 /**
  * Save the config.
  *
- * Backup is explicit: it is a per-session decision, not a per-save one.
- * `requireFallback` refuses the write unless an un-enrolled loader is on the
- * boot partition to recover with, which only matters where the config hash is
- * enrolled. Nothing is touched when that check fails.
+ * `backup` is the stamp to name the copy after, or null to skip it: taking
+ * one is a per-session decision, not a per-save one. `requireFallback`
+ * refuses the write unless an un-enrolled loader is on the boot partition to
+ * recover with, which only matters where the config hash is enrolled.
+ * Nothing is touched when that check fails.
  */
 export function writeConfig(
   path: string,
   text: string,
-  backup: boolean,
+  backup: string | null,
   requireFallback: boolean,
 ): Promise<WriteOutcome> {
   return call<WriteOutcome>("write_config", {

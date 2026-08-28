@@ -30,6 +30,9 @@ const CONFIG_NAMES: &[&str] = &["limine.conf", "limine.cfg"];
 /// backup would cost the user the copy they would want to go back to.
 const BACKUP_SUFFIX: &str = ".ltgui.bak";
 
+/// How long a backup stamp may be, well past a date and a time.
+const MAX_STAMP: usize = 32;
+
 /// Exit codes pkexec uses for a dismissed dialog and for a failed launch.
 const PKEXEC_NOT_AUTHORIZED: i32 = 126;
 const PKEXEC_FAILED_TO_RUN: i32 = 127;
@@ -232,15 +235,22 @@ pub fn read_config(path: String) -> Result<ConfigFile, ConfigError> {
 /// is there to boot from. On a system that enrolls the config hash, a save
 /// with no fallback is what the Limine documentation warns will leave an
 /// unbootable machine, so the check happens before anything is touched.
+///
+/// `backup` carries the stamp the copy is named after, or nothing to skip it.
 #[tauri::command]
 pub fn write_config(
     path: String,
     text: String,
-    backup: bool,
+    backup: Option<String>,
     require_fallback: bool,
 ) -> Result<WriteOutcome, ConfigError> {
     let path = accept(&path)?;
     let gate = require_fallback && Path::new(FALLBACK_SOURCE).is_file();
+
+    let backup_path = match &backup {
+        Some(stamp) => Some(backup_path_for(&path, accept_stamp(stamp)?)),
+        None => None,
+    };
 
     if is_writable(&path) {
         if gate && !fallback_is_pristine() {
@@ -248,7 +258,6 @@ pub fn write_config(
         }
 
         // Opening for append succeeded, so the file is there to be copied.
-        let backup_path = backup.then(|| backup_path_for(&path));
         if let Some(target) = &backup_path {
             fs::copy(&path, target).map_err(|error| ConfigError::Io(error.to_string()))?;
         }
@@ -262,11 +271,11 @@ pub fn write_config(
 
     // Whether the config is even there is not knowable from here when the ESP
     // is root-only, so the privileged step reports back what it actually did.
-    let backed_up = write_as_root(&path, &text, backup, gate)?;
+    let backed_up = write_as_root(&path, &text, backup_path.as_deref(), gate)?;
 
     Ok(WriteOutcome {
         escalated: true,
-        backup_path: backed_up.then(|| display(backup_path_for(&path))),
+        backup_path: backed_up.then(|| backup_path.map(display)).flatten(),
     })
 }
 
@@ -315,7 +324,7 @@ fn no_fallback() -> ConfigError {
 fn write_as_root(
     path: &Path,
     text: &str,
-    backup: bool,
+    backup: Option<&Path>,
     gate: bool,
 ) -> Result<bool, ConfigError> {
     let staged = stage(text)?;
@@ -327,11 +336,10 @@ fn write_as_root(
 set -e
 dest="$1"
 src="$2"
-suffix="$3"
-backup="$4"
-reference="$5"
-gate="$6"
-shift 6
+copy="$3"
+reference="$4"
+gate="$5"
+shift 5
 
 if [ "$gate" = "1" ]; then
     usable=0
@@ -346,8 +354,8 @@ if [ "$gate" = "1" ]; then
     fi
 fi
 
-if [ "$backup" = "1" ] && [ -f "$dest" ]; then
-    cp -f -- "$dest" "$dest$suffix"
+if [ -n "$copy" ] && [ -f "$dest" ]; then
+    cp -f -- "$dest" "$copy"
     echo backed-up
 fi
 cat -- "$src" > "$dest"
@@ -361,8 +369,7 @@ cat -- "$src" > "$dest"
         .arg("sh")
         .arg(path)
         .arg(&staged)
-        .arg(BACKUP_SUFFIX)
-        .arg(if backup { "1" } else { "0" })
+        .arg(backup.unwrap_or(Path::new("")))
         .arg(FALLBACK_SOURCE)
         .arg(if gate { "1" } else { "0" });
 
@@ -448,10 +455,27 @@ fn accept(path: &str) -> Result<PathBuf, ConfigError> {
     Ok(path)
 }
 
-fn backup_path_for(path: &Path) -> PathBuf {
+/// The copy is stamped rather than rotated, so one session cannot bury the
+/// backup another one took.
+fn backup_path_for(path: &Path, stamp: &str) -> PathBuf {
     let mut name = path.file_name().unwrap_or_default().to_os_string();
-    name.push(BACKUP_SUFFIX);
+    name.push(format!(".{stamp}{BACKUP_SUFFIX}"));
     path.with_file_name(name)
+}
+
+/// A stamp only ever becomes part of a file name, and that name is handed to
+/// a root shell, so nothing but plain date and time characters is allowed.
+fn accept_stamp(stamp: &str) -> Result<&str, ConfigError> {
+    let plain = stamp
+        .chars()
+        .all(|part| part.is_ascii_alphanumeric() || part == '-' || part == '_');
+
+    if stamp.is_empty() || stamp.len() > MAX_STAMP || !plain {
+        return Err(ConfigError::Rejected(
+            "That is not a usable name for a backup.".into(),
+        ));
+    }
+    Ok(stamp)
 }
 
 /// Writability as this user, tested without changing the file.

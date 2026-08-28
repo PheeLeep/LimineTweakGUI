@@ -11,6 +11,7 @@ import { backupPathFor } from "../../lib/configFile";
 export function BackupPrompt({
   show,
   path,
+  stamp,
   enrolled,
   canCheckFallback,
   onAnswer,
@@ -18,6 +19,9 @@ export function BackupPrompt({
 }: {
   show: boolean;
   path: string | null;
+
+  /** Date and time the copy is named after. */
+  stamp: string;
 
   /** This system pins the config's hash inside the bootloader. */
   enrolled: boolean;
@@ -40,13 +44,15 @@ export function BackupPrompt({
         </p>
 
         <p className="small">
-          <code>{path ? backupPathFor(path) : ""}</code>
+          <code>{path ? backupPathFor(path, stamp) : ""}</code>
         </p>
 
         <p className="small text-body-secondary">
           If the machine stops booting, that copy can be put back by hand from a
-          live USB. It is taken once, so the rest of this session's changes will
-          not overwrite it. You will be asked again the next time the app opens.
+          live USB. The name carries the date and time, so it sits alongside the
+          copies from earlier sessions rather than replacing them. It is taken
+          once, so the rest of this session's changes will not overwrite it, and
+          you will be asked again the next time the app opens.
         </p>
 
         {enrolled && (

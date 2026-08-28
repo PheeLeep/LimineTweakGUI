@@ -17,6 +17,7 @@ import {
   type Enrollment,
 } from "../../lib/enrollment";
 import {
+  backupStamp,
   findConfigs,
   readConfig,
   unlockConfig,
@@ -130,6 +131,9 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
   const [backupState, setBackupState] = useState<BackupState>("unasked");
   const [backupPath, setBackupPath] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
+
+  /** Date and time the session's copy is named after. */
+  const [stamp, setStamp] = useState("");
 
   /** The text whose hash the bootloader currently accepts. */
   const [enrolledText, setEnrolledText] = useState("");
@@ -292,7 +296,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
    * the user can walk away from.
    */
   const write = useCallback(
-    async (value: string, backup: boolean, requireFallback: boolean) => {
+    async (value: string, backup: string | null, requireFallback: boolean) => {
       if (!path || saving) return;
 
       setSaving(true);
@@ -348,18 +352,20 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     // The first change of the session is the one worth stopping at: the config
     // still on disk is the one that booted this machine.
     if (backupState === "unasked") {
+      // Fixed now so the prompt can name the file it is offering to write.
+      setStamp(backupStamp());
       setAsking(true);
       return;
     }
-    await write(text, false, gate);
+    await write(text, null, gate);
   }, [backupState, gate, path, saving, text, write]);
 
   const answerBackup = useCallback(
     (backup: boolean) => {
       setAsking(false);
-      void write(text, backup, gate);
+      void write(text, backup ? stamp : null, gate);
     },
-    [gate, text, write],
+    [gate, stamp, text, write],
   );
 
   /** Save with the fallback check waived, which the user has to ask for. */
@@ -368,10 +374,11 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
     setError(null);
 
     if (backupState === "unasked") {
+      setStamp(backupStamp());
       setAsking(true);
       return;
     }
-    void write(text, false, false);
+    void write(text, null, false);
   }, [backupState, text, write]);
 
   /**
@@ -382,7 +389,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
    * complete undo without touching the bootloader at all.
    */
   const rollback = useCallback(async () => {
-    await write(enrolledText, false, false);
+    await write(enrolledText, null, false);
   }, [enrolledText, write]);
 
   const reenroll = useCallback(async () => {
@@ -471,6 +478,7 @@ export function ConfigProvider({ children }: { children: ReactNode }) {
       <BackupPrompt
         show={asking}
         path={path}
+        stamp={stamp}
         enrolled={enrollment?.enabled ?? false}
         canCheckFallback={enrollment?.fallbackReference != null}
         onAnswer={answerBackup}
