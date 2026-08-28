@@ -10,13 +10,13 @@ import { findEntrySpec, findGlobalSpec, type DirectiveSpec } from "./schema";
 import type { BodyNode, Diagnostic, Entry, LimineConfig, Protocol } from "./types";
 import {
   checkPath,
+  checkTimeout,
   hasMacroReference,
   isColor,
   isColorList,
   isNumber,
   isResolution,
   isSize,
-  isTimeout,
   normalizeProtocol,
   parseBoolean,
 } from "./values";
@@ -177,6 +177,10 @@ export function checkDirectiveValue(
   // An unresolved macro is filled in by Limine at boot, so stop guessing here.
   if (hasMacroReference(value)) return undefined;
 
+  // Checked ahead of the empty case: an empty timeout is not left alone the
+  // way other text is, since Limine reads it as 0 and skips the menu.
+  if (spec.key === "timeout") return checkTimeout(value);
+
   if (value === "") {
     return spec.kind === "text" ? undefined : `${spec.key} has no value.`;
   }
@@ -207,9 +211,7 @@ export function checkDirectiveValue(
     case "path":
       return checkPath(value);
     case "text":
-      return spec.key === "timeout" && !isTimeout(value)
-        ? "timeout takes a number of seconds, or no."
-        : undefined;
+      return undefined;
   }
 }
 

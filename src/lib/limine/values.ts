@@ -47,9 +47,32 @@ export function isNumber(value: string): boolean {
   return /^\d+(\.\d+)?$/.test(value.trim());
 }
 
-/** `timeout` is a number of seconds, or `no` to wait for a keypress. */
+/** `timeout` is a number of seconds, or `no` to disable automatic boot. */
 export function isTimeout(value: string): boolean {
   return value.trim().toLowerCase() === "no" || isNumber(value);
+}
+
+/** The longest wait Limine keeps; it clamps anything above this. */
+export const MAX_TIMEOUT = 9999;
+
+/**
+ * Check a `timeout`, which fails quietly rather than loudly.
+ *
+ * CONFIG.md reads a value that is neither `no` nor a number as `0`, and `0`
+ * boots without drawing the menu at all. A typo here does not stop the boot,
+ * it removes the menu that would let you fix it, so the message says so.
+ */
+export function checkTimeout(value: string): string | undefined {
+  const wait = value.trim().toLowerCase();
+  if (wait === "no") return undefined;
+
+  if (!isNumber(wait)) {
+    return "timeout takes a number of seconds, or no. Limine reads anything else as 0, which boots at once without showing the menu.";
+  }
+
+  return Number(wait) > MAX_TIMEOUT
+    ? `timeout is capped at ${MAX_TIMEOUT} seconds, so a longer wait is cut to that.`
+    : undefined;
 }
 
 /** True once a value still holds a `${NAME}` that could not be resolved. */

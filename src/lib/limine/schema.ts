@@ -72,7 +72,7 @@ export const GLOBAL_DIRECTIVES: readonly DirectiveSpec[] = [
     default: "5",
     group: "boot",
     description:
-      "Seconds before the default entry boots. Set 0 for instant boot to default entry.",
+      "Seconds before the selected entry boots. Decimals are allowed, no disables automatic boot, and 0 boots at once without showing the menu.",
   },
   {
     key: "default_entry",
