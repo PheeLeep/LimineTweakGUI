@@ -123,11 +123,17 @@ code,
    Windows-style controls bleed to the very edge of the window - a close
    button with a gutter around it fails Fitts's law at the corner. */
 
+/* Above Bootstrap's backdrop (1050) and dialog (1055). A titlebar close
+   button that a dialog can cover is a trap here: with no decorations there
+   is no other way out of the window, so an open modal would otherwise mean
+   the app cannot be closed at all. */
 .window-controls {
   display: flex;
   align-self: stretch;
   align-items: stretch;
   margin: 0 -0.75rem 0 0.5rem; /* cancel the navbar's own padding */
+  position: relative;
+  z-index: 1060;
 }
 
 .window-control {
