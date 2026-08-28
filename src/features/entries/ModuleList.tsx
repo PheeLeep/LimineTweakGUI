@@ -1,5 +1,6 @@
 import { Button, Form } from "react-bootstrap";
 import { ArrowDown, ArrowUp, Plus, X } from "lucide-react";
+import { PathField } from "../config/PathField";
 import type { Module } from "../../lib/limine";
 
 type Props = {
@@ -37,12 +38,11 @@ export function ModuleList({ modules, withStrings, disabled, onChange }: Props) 
       {modules.map((module, at) => (
         <div className="module" key={at}>
           <div className="module__row">
-            <Form.Control
+            <PathField
               value={module.path}
-              placeholder="boot():/path/to/module"
-              spellCheck={false}
+              placeholder="/path/to/module"
               disabled={disabled}
-              onChange={(event) => edit(at, { ...module, path: event.target.value })}
+              onChange={(path) => edit(at, { ...module, path })}
             />
 
             <Button

@@ -1105,3 +1105,67 @@ code,
   font-size: 0.8125rem;
   color: var(--bs-secondary-color);
 }
+
+/* ---------------------------------------- Path builder ----- */
+
+/* The punctuation between a Limine path's parts is load bearing, so the
+   parts are separate controls rather than one string to get right by hand. */
+.path-field {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.path-field__row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.path-field__resource.form-select {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 16rem;
+}
+
+.path-field__argument.form-control {
+  flex: 0 1 10rem;
+}
+
+/* The path itself is the part worth reading, so it takes what is left. */
+.path-field__path.form-control {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.path-field__more {
+  flex: 0 0 auto;
+  padding: 0.25rem;
+  line-height: 1;
+  color: var(--bs-secondary-color);
+}
+
+.path-field__more:hover {
+  color: var(--bs-emphasis-color);
+}
+
+.path-field__hint {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--bs-secondary-color);
+}
+
+.path-field__extra {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  padding: 0.5rem 0 0.25rem;
+}
+
+.path-field .form-control,
+.path-field .form-select {
+  font-family: var(--limine-mono);
+  font-size: 0.8125rem;
+}

@@ -9,6 +9,7 @@ import {
 import { findEntrySpec, findGlobalSpec, type DirectiveSpec } from "./schema";
 import type { BodyNode, Diagnostic, Entry, LimineConfig, Protocol } from "./types";
 import {
+  checkPath,
   hasMacroReference,
   isColor,
   isColorList,
@@ -203,8 +204,9 @@ export function checkDirectiveValue(
         : `${spec.key} takes a resolution such as 1920x1080.`;
     case "enum":
       return checkEnum(spec, value);
-    case "text":
     case "path":
+      return checkPath(value);
+    case "text":
       return spec.key === "timeout" && !isTimeout(value)
         ? "timeout takes a number of seconds, or no."
         : undefined;

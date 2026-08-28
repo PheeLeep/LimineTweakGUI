@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { Button, Form } from "react-bootstrap";
 import { RotateCcw } from "lucide-react";
+import { PathField } from "./PathField";
 import {
   checkDirectiveValue,
   formatBoolean,
@@ -48,8 +49,12 @@ export function DirectiveField({
     onChange(next);
   };
 
+  // A path is edited as its parts, which needs the whole row rather than the
+  // narrow column a single control sits in.
+  const wide = spec.kind === "path";
+
   return (
-    <div className="field">
+    <div className={wide ? "field field--wide" : "field"}>
       <div className="field__text">
         <FieldLabel label={spec.label} variable={spec.key} htmlFor={id} />
         <p className="field__hint">
@@ -59,7 +64,7 @@ export function DirectiveField({
         {problem && <p className="field__problem">{problem}</p>}
       </div>
 
-      <div className="field__control">
+      <div className={wide ? "field__control field__control--wide" : "field__control"}>
         <Control
           id={id}
           spec={spec}
@@ -96,6 +101,18 @@ function Control({
   disabled?: boolean;
   onChange: (value: string) => void;
 }) {
+  if (spec.kind === "path") {
+    return (
+      <PathField
+        value={value ?? ""}
+        disabled={disabled}
+        // The message is already shown above, beside the description.
+        showProblem={false}
+        onChange={onChange}
+      />
+    );
+  }
+
   if (spec.kind === "boolean") {
     // An unset switch shows the default, which is what Limine would do.
     const effective = parseBoolean(value ?? spec.default ?? "no") ?? false;

@@ -177,3 +177,140 @@ export function entryPath(
   const segment = `${escapeEntryName(name)}${twin > 0 ? `#${twin}` : ""}`;
   return parentPath ? `${parentPath}/${segment}` : segment;
 }
+
+/** Where a Limine path can look for a file, and what its argument means. */
+export type ResourceSpec = {
+  name: string;
+  label: string;
+
+  /** What the argument holds, shown beside the control. */
+  argument: string;
+  placeholder: string;
+
+  /** Undefined when the argument suits this resource. */
+  check: (argument: string) => string | undefined;
+};
+
+const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DRIVE_PARTITION = /^(\d+):(\d*)$/;
+const IPV4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/;
+
+/** Drive and partition numbers are 1-based, with 5 and up for MBR logicals. */
+function checkDrivePartition(argument: string): string | undefined {
+  const match = DRIVE_PARTITION.exec(argument.trim());
+  if (!match) {
+    return "The argument is drive:partition, such as 3:1. Leave the partition off, as in 2:, for the whole volume.";
+  }
+
+  if (Number(match[1]) < 1) return "Drives are numbered from 1.";
+  if (match[2] !== "" && Number(match[2]) < 1) return "Partitions are numbered from 1.";
+  return undefined;
+}
+
+export const RESOURCES: readonly ResourceSpec[] = [
+  {
+    name: "boot",
+    label: "boot - the drive Limine booted from",
+    argument: "Partition number, or empty for the one holding this config",
+    placeholder: "empty",
+    check: (argument) => {
+      const value = argument.trim();
+      if (value === "") return undefined;
+      if (!/^\d+$/.test(value)) return "The argument is a partition number, such as 2.";
+      return Number(value) < 1 ? "Partitions are numbered from 1." : undefined;
+    },
+  },
+  {
+    name: "hdd",
+    label: "hdd - a hard disk",
+    argument: "Drive and partition, both counted from 1",
+    placeholder: "3:1",
+    check: checkDrivePartition,
+  },
+  {
+    name: "odd",
+    label: "odd - an optical disc",
+    argument: "Drive and partition, both counted from 1",
+    placeholder: "3:1",
+    check: checkDrivePartition,
+  },
+  {
+    name: "guid",
+    label: "guid - a filesystem or partition GUID",
+    argument: "The GUID of the filesystem, or of the GPT partition",
+    placeholder: "736b5698-5ae1-4dff-be2c-ef8f44a61c52",
+    check: (argument) =>
+      GUID.test(argument.trim()) ? undefined : "The argument is a GUID, such as 736b5698-5ae1-4dff-be2c-ef8f44a61c52.",
+  },
+  {
+    name: "uuid",
+    label: "uuid - the same as guid",
+    argument: "The GUID of the filesystem, or of the GPT partition",
+    placeholder: "736b5698-5ae1-4dff-be2c-ef8f44a61c52",
+    check: (argument) =>
+      GUID.test(argument.trim()) ? undefined : "The argument is a UUID, such as 736b5698-5ae1-4dff-be2c-ef8f44a61c52.",
+  },
+  {
+    name: "fslabel",
+    label: "fslabel - a filesystem label",
+    argument: "The label the filesystem carries",
+    placeholder: "MYDISK",
+    check: (argument) =>
+      argument.trim() === "" ? "The argument is the filesystem label." : undefined,
+  },
+  {
+    name: "tftp",
+    label: "tftp - a PXE server",
+    argument: "Server address, or empty for the one Limine booted from",
+    placeholder: "empty",
+    check: (argument) => {
+      const value = argument.trim();
+      if (value === "") return undefined;
+
+      const match = IPV4.exec(value);
+      if (!match) return "The argument is the server's IP address.";
+
+      return match.slice(1).every((part) => Number(part) <= 255)
+        ? undefined
+        : "Each part of an IP address is 255 at most.";
+    },
+  },
+];
+
+export function findResource(name: string): ResourceSpec | undefined {
+  return RESOURCES.find((resource) => resource.name === name.toLowerCase());
+}
+
+/**
+ * Check a path the way Limine reads it.
+ *
+ * A path with no resource is left alone: Limine accepts one, and it means the
+ * volume the config came from.
+ */
+export function checkPath(value: string): string | undefined {
+  const parts = parsePath(value);
+
+  if (parts.resource !== "") {
+    const resource = findResource(parts.resource);
+    if (!resource) {
+      return `Limine has no "${parts.resource}" resource. It reads ${RESOURCES.map(
+        (known) => known.name,
+      ).join(", ")}.`;
+    }
+
+    const problem = resource.check(parts.argument);
+    if (problem) return problem;
+
+    if (parts.path !== "" && !parts.path.startsWith("/")) {
+      return "The path after the resource starts at the root of that volume, so it needs a leading slash.";
+    }
+  }
+
+  if (parts.path.trim() === "") return "The path itself is missing.";
+
+  // Limine appends a blake2b digest, which is hex and nothing else.
+  if (parts.hash !== "" && !/^[0-9a-f]+$/i.test(parts.hash)) {
+    return "The part after # is a blake2b hash, written as hex.";
+  }
+  return undefined;
+}
