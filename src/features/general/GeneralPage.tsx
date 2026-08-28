@@ -43,7 +43,6 @@ export function GeneralPage() {
   return (
     <Page
       title="General"
-      subtitle="Directives that apply to the whole config, above the first entry."
       actions={
         <>
           <Button

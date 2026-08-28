@@ -35,7 +35,6 @@ export function AppearancePage() {
   return (
     <Page
       title="Appearance"
-      subtitle="How the boot menu looks, previewed as you change it."
       actions={
         <>
           <Button

@@ -22,7 +22,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
           Modification of Limine Config requires root access.
         </p>
         <Button variant="primary" onClick={() => void unlock()}>
-          Unlock the config
+          Unlock
         </Button>
       </div>
     );

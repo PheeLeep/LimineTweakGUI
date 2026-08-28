@@ -29,7 +29,6 @@ export function EntriesPage({ onNavigate }: { onNavigate: Navigate }) {
   return (
     <Page
       title="Boot entries"
-      subtitle="Every entry Limine offers at boot, in the order it shows them."
       actions={
         <>
           <Button
@@ -152,7 +151,7 @@ function EntryRow({
 
         {directory && (
           <Badge bg="secondary-subtle" text="secondary-emphasis">
-            {entry.children.length} inside
+            {entry.children.length} item{entry.children.length != 1 && "s"}
           </Badge>
         )}
         {protocol && !directory && (

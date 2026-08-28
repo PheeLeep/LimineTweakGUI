@@ -14,7 +14,7 @@ export function RawConfigPage() {
   return (
     <Page
       title="Raw config"
-      subtitle={path ?? "limine.conf as text, for anything the editor does not model yet."}
+      subtitle={path ? `Limine Config Path: ${path}` : "Unspecified Path"}
       fill
       actions={
         <>

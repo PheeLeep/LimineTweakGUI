@@ -1,7 +1,7 @@
 import {
   FileCode2,
   Info,
-  List,
+  HardDrive,
   Palette,
   Sliders,
   type LucideIcon,
@@ -16,7 +16,7 @@ type Item = {
 };
 
 const CONFIG_ITEMS: Item[] = [
-  { kind: "entries", label: "Boot entries", Icon: List, view: { kind: "entries" } },
+  { kind: "entries", label: "Boot entries", Icon: HardDrive, view: { kind: "entries" } },
   { kind: "general", label: "General", Icon: Sliders, view: { kind: "general" } },
   {
     kind: "appearance",
