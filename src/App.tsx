@@ -8,7 +8,6 @@ import { EntriesPage } from "./features/entries/EntriesPage";
 import { EntryDetail } from "./features/entries/EntryDetail";
 import { GeneralPage } from "./features/general/GeneralPage";
 import { RawConfigPage } from "./features/rawconfig/RawConfigPage";
-import { WelcomeScreen } from "./features/welcome/WelcomeScreen";
 import { useContextMenuGuard } from "./lib/useContextMenuGuard";
 import { MotionProvider } from "./theme/MotionProvider";
 import { ThemeProvider } from "./theme/ThemeProvider";
@@ -32,7 +31,7 @@ function paneKey(view: View): string {
 }
 
 function AppShell() {
-  const [view, setView] = useState<View>({ kind: "welcome" });
+  const [view, setView] = useState<View>({ kind: "entries" });
   const [sidebarHidden, setSidebarHidden] = useState(false);
 
   useContextMenuGuard();
@@ -49,7 +48,6 @@ function AppShell() {
 
         <main className="app-main">
           <div className="app-pane" key={paneKey(view)}>
-            {view.kind === "welcome" && <WelcomeScreen onNavigate={setView} />}
             {view.kind === "entries" && <EntriesPage onNavigate={setView} />}
             {view.kind === "entry" && (
               <EntryDetail entryId={view.entryId} onNavigate={setView} />

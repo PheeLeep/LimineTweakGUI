@@ -1,8 +1,7 @@
 /** Which pane the main area is showing. Deliberately not a router yet -
  *  swap for TanStack Router once entries need deep links. */
 export type View =
-  | { kind: "welcome" }
-  /** The entry list. */
+  /** The entry list, which is where the app opens. */
   | { kind: "entries" }
   /** One boot entry. `entryId` is the path through the `/`-nesting in
    *  limine.conf, so a sub-entry addresses itself without a separate id. */
